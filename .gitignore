@@ -1,0 +1,23 @@
+# Caches, environments, secrets, large artifacts
+.env
+.env.*
+!.env.example
+.cache/
+.venv/
+vendor/nanochat/.venv/
+vendor/nanochat-*.zip
+*.parquet
+*.parquet.tmp
+*.mp4
+*.mov
+*.pt
+*.pth
+*.pkl
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+.next/
+.cloudflare/
+web/out/
+worker/dist/

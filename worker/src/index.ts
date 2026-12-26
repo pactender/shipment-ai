@@ -1,0 +1,890 @@
+/**
+ * Shipment AI — Cloudflare Worker (Edge API + Static Assets Router)
+ * Pure TypeScript, zero eval / zero Function constructor, strict SSRF filtering,
+ * bounded outbound timeouts, zero host/PC telemetry leaked.
+ *
+ * Routes:
+ *   GET  /healthz
+ *   GET  /v1/meta
+ *   GET  /v1/assistant/status
+ *   GET  /v1/assistant/openrouter-models
+ *   POST /v1/assistant/solve          (safe recursive-descent math + nested molar mass + quadratic)
+ *   POST /v1/assistant/chat           (HTTPS-only DuckDuckGo + BYO-key multi-provider adapter)
+ *   ALL  /v1/chat/stream              (honest 503 — zero third-party spoofing of Lab Mode)
+ *   ALL  /v1/assistant/upload|url     (honest 503 — points to self-hosted Python FastAPI backend)
+ *   *    /*                           (static Next.js export + SVGs + CLI installers via env.ASSETS)
+ */
+
+export interface Env {
+  ASSETS: { fetch(req: Request): Promise<Response> };
+  OPENROUTER_API_KEY?: string;
+  GEMINI_API_KEY?: string;
+  GROQ_API_KEY?: string;
+  DEEPSEEK_API_KEY?: string;
+  DASHSCOPE_API_KEY?: string;
+  NVIDIA_API_KEY?: string;
+}
+
+const MAX_QUESTION_CHARS = 8000;
+const MAX_EXPR_CHARS = 160;
+const MAX_HTML_BYTES = 350_000;
+const SEARCH_TIMEOUT_MS = 10_000;
+const PROVIDER_TIMEOUT_MS = 25_000;
+const MODEL_ID_RE = /^[A-Za-z0-9._:/-]+$/;
+
+const SECURITY_HEADERS: Record<string, string> = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Content-Security-Policy":
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://openrouter.ai https://generativelanguage.googleapis.com https://api.groq.com https://api.deepseek.com https://dashscope-intl.aliyuncs.com https://integrate.api.nvidia.com http://127.0.0.1:8000 http://localhost:8000; frame-ancestors 'none'; base-uri 'self'; form-action 'self';",
+};
+
+const ATOMIC_MASS: Record<string, number> = {
+  H: 1.008, He: 4.0026, Li: 6.94, Be: 9.0122, B: 10.81, C: 12.011, N: 14.007, O: 15.999,
+  F: 18.998, Ne: 20.18, Na: 22.99, Mg: 24.305, Al: 26.982, Si: 28.085, P: 30.974, S: 32.06,
+  Cl: 35.45, Ar: 39.948, K: 39.098, Ca: 40.078, Sc: 44.956, Ti: 47.867, V: 50.942, Cr: 51.996,
+  Mn: 54.938, Fe: 55.845, Co: 58.933, Ni: 58.693, Cu: 63.546, Zn: 65.38, Ga: 69.723, Ge: 72.63,
+  As: 74.922, Se: 78.971, Br: 79.904, Kr: 83.798, Rb: 85.468, Sr: 87.62, Y: 88.906, Zr: 91.224,
+  Nb: 92.906, Mo: 95.95, Ru: 101.07, Rh: 102.91, Pd: 106.42, Ag: 107.868, Cd: 112.41, In: 114.82,
+  Sn: 118.71, Sb: 121.76, Te: 127.6, I: 126.904, Xe: 131.29, Cs: 132.91, Ba: 137.327, La: 138.91,
+  Ce: 140.12, Nd: 144.24, Gd: 157.25, W: 183.84, Pt: 195.08, Au: 196.967, Hg: 200.592, Pb: 207.2,
+  Bi: 208.98, U: 238.03,
+};
+
+const SHORTENERS = new Set([
+  "bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "rb.gy",
+  "cutt.ly", "buff.ly", "shorturl.at", "tiny.cc", "rebrand.ly", "bl.ink",
+]);
+const RISKY_TLDS = [".zip", ".mov", ".tk", ".ml", ".ga", ".cf", ".gq", ".top", ".click", ".xyz"];
+const OFFICIAL = [
+  ".gov", ".edu", ".int", ".ac.uk", ".ac.in", "arxiv.org", "nature.com",
+  "science.org", "ieee.org", "nih.gov", "nasa.gov", "nist.gov",
+  "khanacademy.org", "openstax.org",
+];
+const REFERENCE = [
+  "wikipedia.org", "britannica.com", "developer.mozilla.org", "docs.python.org",
+  "pytorch.org", "sympy.org", "github.com", "huggingface.co", "stackoverflow.com",
+];
+
+interface ProviderSpec {
+  label: string;
+  envKey: keyof Env;
+  url: string;
+  defaultModel: string;
+  presets: Array<{ id: string; label: string }>;
+}
+
+const PROVIDERS: Record<string, ProviderSpec> = {
+  openrouter: {
+    label: "OpenRouter",
+    envKey: "OPENROUTER_API_KEY",
+    url: "https://openrouter.ai/api/v1/chat/completions",
+    defaultModel: "openrouter/free",
+    presets: [
+      { id: "openrouter/free", label: "Auto Free Router (:free)" },
+      { id: "nvidia/nemotron-3-ultra-550b-a55b:free", label: "NVIDIA Nemotron 3 Ultra 550B (free)" },
+      { id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", label: "NVIDIA Nemotron 3 Nano 30B (free)" },
+      { id: "nvidia/nemotron-3.5-lightning:free", label: "NVIDIA Nemotron 3.5 Lightning (free)" },
+      { id: "qwen/qwen3.8-27b:free", label: "Qwen 3.8 27B (free)" },
+      { id: "deepseek/deepseek-v4-flash:free", label: "DeepSeek V4 Flash (free)" },
+    ],
+  },
+  gemini: {
+    label: "Google Gemini",
+    envKey: "GEMINI_API_KEY",
+    url: "https://generativelanguage.googleapis.com/v1beta/models",
+    defaultModel: "gemini-2.5-flash",
+    presets: [
+      { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash" },
+      { id: "gemini-2.5-pro", label: "Gemini 2.5 Pro" },
+    ],
+  },
+  groq: {
+    label: "Groq",
+    envKey: "GROQ_API_KEY",
+    url: "https://api.groq.com/openai/v1/chat/completions",
+    defaultModel: "llama-3.3-70b-versatile",
+    presets: [
+      { id: "llama-3.3-70b-versatile", label: "Llama 3.3 70B" },
+      { id: "qwen/qwen3-32b", label: "Qwen 3 32B" },
+    ],
+  },
+  deepseek: {
+    label: "DeepSeek",
+    envKey: "DEEPSEEK_API_KEY",
+    url: "https://api.deepseek.com/chat/completions",
+    defaultModel: "deepseek-chat",
+    presets: [
+      { id: "deepseek-chat", label: "DeepSeek Chat" },
+      { id: "deepseek-reasoner", label: "DeepSeek Reasoner" },
+    ],
+  },
+  qwen: {
+    label: "Qwen (DashScope)",
+    envKey: "DASHSCOPE_API_KEY",
+    url: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions",
+    defaultModel: "qwen-plus",
+    presets: [
+      { id: "qwen-plus", label: "Qwen Plus" },
+      { id: "qwen3.8-max", label: "Qwen 3.8 Max" },
+    ],
+  },
+  nvidia: {
+    label: "NVIDIA NIM",
+    envKey: "NVIDIA_API_KEY",
+    url: "https://integrate.api.nvidia.com/v1/chat/completions",
+    defaultModel: "deepseek-ai/deepseek-r1",
+    presets: [
+      { id: "deepseek-ai/deepseek-r1", label: "DeepSeek R1 (NIM)" },
+      { id: "nvidia/llama-3.3-nemotron-super-49b-v1", label: "Nemotron Super 49B (NIM)" },
+    ],
+  },
+};
+
+const SAFE_FUNCS: Record<string, (x: number) => number> = {
+  sqrt: (x) => {
+    if (x < 0) throw new Error("sqrt domain error");
+    return Math.sqrt(x);
+  },
+  abs: Math.abs,
+  sin: Math.sin,
+  cos: Math.cos,
+  tan: Math.tan,
+  asin: Math.asin,
+  acos: Math.acos,
+  atan: Math.atan,
+  ln: (x) => {
+    if (x <= 0) throw new Error("ln domain error");
+    return Math.log(x);
+  },
+  log: (x) => {
+    if (x <= 0) throw new Error("log domain error");
+    return Math.log10(x);
+  },
+  exp: (x) => {
+    if (x > 200) throw new Error("exp overflow");
+    return Math.exp(x);
+  },
+};
+
+const SAFE_CONSTS: Record<string, number> = {
+  pi: Math.PI,
+  e: Math.E,
+};
+
+function jsonResp(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      ...SECURITY_HEADERS,
+    },
+  });
+}
+
+function clamp(n: number, min: number, max: number): number {
+  if (!Number.isFinite(n)) return min;
+  return Math.max(min, Math.min(max, n));
+}
+
+function safeDecodeURIComponent(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return "";
+  }
+}
+
+function decodeHtmlEntities(input: string): string {
+  return input
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => {
+      const cp = parseInt(hex, 16);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : "";
+    })
+    .replace(/&#([0-9]+);/g, (_, dec) => {
+      const cp = parseInt(dec, 10);
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : "";
+    })
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, " ");
+}
+
+async function readTextCapped(resp: Response, maxBytes: number): Promise<string> {
+  if (!resp.body) return "";
+  const reader = resp.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      const take = Math.min(value.byteLength, maxBytes - total);
+      if (take > 0) {
+        chunks.push(take === value.byteLength ? value : value.subarray(0, take));
+        total += take;
+      }
+      if (total >= maxBytes) {
+        await reader.cancel();
+        break;
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    merged.set(c, offset);
+    offset += c.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: false }).decode(merged);
+}
+
+export function classifySafeUrl(raw: string): { ok: boolean; tier: string; label: string; host: string } {
+  try {
+    const u = new URL(raw.trim());
+    if (u.protocol !== "https:") return { ok: false, tier: "", label: "", host: "" };
+    if (u.username || u.password) return { ok: false, tier: "", label: "", host: "" };
+    const host = u.hostname.toLowerCase().replace(/\.$/, "");
+    if (!host || !host.includes(".") || host.startsWith("xn--") || host.includes(".xn--")) {
+      return { ok: false, tier: "", label: "", host: "" };
+    }
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":")) {
+      return { ok: false, tier: "", label: "", host: "" };
+    }
+    if (
+      host === "localhost" ||
+      host.endsWith(".local") ||
+      host.endsWith(".internal") ||
+      SHORTENERS.has(host) ||
+      RISKY_TLDS.some((t) => host.endsWith(t))
+    ) {
+      return { ok: false, tier: "", label: "", host: "" };
+    }
+    if (OFFICIAL.some((d) => host === d || host.endsWith(d.startsWith(".") ? d : "." + d))) {
+      return { ok: true, tier: "official", label: "Official / Academic", host };
+    }
+    if (REFERENCE.some((d) => host === d || host.endsWith("." + d))) {
+      return { ok: true, tier: "reference", label: "Trusted Reference", host };
+    }
+    return { ok: true, tier: "https_verified", label: "HTTPS Checked", host };
+  } catch {
+    return { ok: false, tier: "", label: "", host: "" };
+  }
+}
+
+/**
+ * Pure recursive-descent arithmetic & scientific expression evaluator.
+ * Strictly zero eval(), zero Function(), zero dynamic code execution.
+ */
+export function safeEvalMath(expr: string): number {
+  const s = expr.replace(/\s+/g, "").replace(/\^/g, "**");
+  if (!s || s.length > MAX_EXPR_CHARS || !/^[0-9a-zA-Z+\-*/().]+$/.test(s)) {
+    throw new Error("Unsupported characters");
+  }
+  let i = 0;
+
+  function parseExpr(): number {
+    let left = parseTerm();
+    while (i < s.length && (s[i] === "+" || s[i] === "-")) {
+      const op = s[i++];
+      const right = parseTerm();
+      left = op === "+" ? left + right : left - right;
+    }
+    return left;
+  }
+
+  function parseTerm(): number {
+    let left = parsePow();
+    while (i < s.length && (s[i] === "*" || s[i] === "/") && s.slice(i, i + 2) !== "**") {
+      const op = s[i++];
+      const right = parsePow();
+      if (op === "/" && right === 0) throw new Error("Division by zero");
+      left = op === "*" ? left * right : left / right;
+    }
+    return left;
+  }
+
+  function parsePow(): number {
+    const base = parseUnary();
+    if (s.slice(i, i + 2) === "**") {
+      i += 2;
+      const exp = parsePow();
+      if (Math.abs(exp) > 100) throw new Error("Exponent limit exceeded");
+      return Math.pow(base, exp);
+    }
+    return base;
+  }
+
+  function parseUnary(): number {
+    if (s[i] === "+") {
+      i++;
+      return parseUnary();
+    }
+    if (s[i] === "-") {
+      i++;
+      return -parseUnary();
+    }
+    return parsePrimary();
+  }
+
+  function parsePrimary(): number {
+    if (s[i] === "(") {
+      i++;
+      const v = parseExpr();
+      if (s[i] !== ")") throw new Error("Unclosed parenthesis");
+      i++;
+      return v;
+    }
+    const idMatch = /^[a-zA-Z]+/.exec(s.slice(i));
+    if (idMatch) {
+      const name = idMatch[0].toLowerCase();
+      i += idMatch[0].length;
+      if (name in SAFE_CONSTS && s[i] !== "(") {
+        return SAFE_CONSTS[name];
+      }
+      if (name in SAFE_FUNCS && s[i] === "(") {
+        i++;
+        const arg = parseExpr();
+        if (s[i] !== ")") throw new Error("Unclosed function call");
+        i++;
+        return SAFE_FUNCS[name](arg);
+      }
+      throw new Error(`Unsupported symbol: ${name}`);
+    }
+    const numMatch = /^[0-9]+(?:\.[0-9]+)?/.exec(s.slice(i));
+    if (!numMatch) throw new Error("Expected number");
+    i += numMatch[0].length;
+    return parseFloat(numMatch[0]);
+  }
+
+  const result = parseExpr();
+  if (i !== s.length || !Number.isFinite(result)) {
+    throw new Error("Invalid expression");
+  }
+  return result;
+}
+
+/**
+ * Recursive parser for chemical formulas supporting nested parentheses, e.g. Ca(OH)2, (NH4)2SO4.
+ */
+function parseFormulaCounts(formula: string): Map<string, number> | null {
+  if (!formula || formula.length > 64 || !/^[A-Za-z0-9()]+$/.test(formula)) return null;
+  let i = 0;
+
+  function parseGroup(): Map<string, number> | null {
+    const counts = new Map<string, number>();
+    while (i < formula.length && formula[i] !== ")") {
+      if (formula[i] === "(") {
+        i++;
+        const inner = parseGroup();
+        if (!inner || formula[i] !== ")") return null;
+        i++;
+        const mult = parseIntOrOne();
+        if (mult < 1 || mult > 500) return null;
+        for (const [el, c] of inner.entries()) {
+          counts.set(el, (counts.get(el) || 0) + c * mult);
+        }
+      } else {
+        const em = /^([A-Z][a-z]?)/.exec(formula.slice(i));
+        if (!em) return null;
+        const sym = em[1];
+        if (!(sym in ATOMIC_MASS)) return null;
+        i += sym.length;
+        const mult = parseIntOrOne();
+        if (mult < 1 || mult > 500) return null;
+        counts.set(sym, (counts.get(sym) || 0) + mult);
+      }
+    }
+    return counts;
+  }
+
+  function parseIntOrOne(): number {
+    const nm = /^([0-9]+)/.exec(formula.slice(i));
+    if (!nm) return 1;
+    i += nm[1].length;
+    return parseInt(nm[1], 10);
+  }
+
+  const parsed = parseGroup();
+  if (!parsed || i !== formula.length || parsed.size === 0) return null;
+  return parsed;
+}
+
+export function solveStem(raw: string): Record<string, unknown> | null {
+  const q = raw.trim();
+  if (!q || q.length > MAX_EXPR_CHARS) return null;
+
+  // Chemistry molar mass (supports nested parentheses like Ca(OH)2, (NH4)2SO4)
+  const mm = /^(?:molar\s+mass\s+(?:of\s+)?|M\()([A-Za-z0-9()]+)\)?$/i.exec(q);
+  if (mm) {
+    const formula = mm[1].replace(/\)$/, "");
+    // Ensure balanced parens before parsing
+    const counts = parseFormulaCounts(mm[1]) || parseFormulaCounts(formula);
+    if (counts) {
+      let total = 0;
+      const parts: string[] = [];
+      for (const [sym, cnt] of counts.entries()) {
+        const sub = ATOMIC_MASS[sym] * cnt;
+        total += sub;
+        parts.push(`${sym}×${cnt} (${ATOMIC_MASS[sym].toFixed(3)} × ${cnt} = ${sub.toFixed(3)})`);
+      }
+      return {
+        ok: true,
+        kind: "chemistry_molar_mass",
+        input: counts ? (parseFormulaCounts(mm[1]) ? mm[1] : formula) : mm[1],
+        exact: `${total.toFixed(4)} g/mol`,
+        numeric: Number(total.toFixed(6)),
+        steps: parts.join(" + "),
+      };
+    }
+  }
+
+  // Quadratic equation: a*x^2 + b*x + c = 0 (with optional b*x term)
+  const quadFull =
+    /^([+\-]?[0-9.]*)\s*\*?\s*x\^2\s*(?:([+\-]\s*[0-9.]*)\s*\*?\s*x\s*)?([+\-]\s*[0-9.]+)?\s*=\s*0$/i.exec(q);
+  if (quadFull) {
+    const parseCoeff = (tok: string | undefined, fallback: number): number => {
+      if (!tok) return fallback;
+      const clean = tok.replace(/\s+/g, "");
+      if (clean === "" || clean === "+") return 1;
+      if (clean === "-") return -1;
+      return parseFloat(clean);
+    };
+    const a = parseCoeff(quadFull[1], 1);
+    const b = quadFull[2] ? parseCoeff(quadFull[2], 1) : 0;
+    const c = quadFull[3] ? parseCoeff(quadFull[3], 0) : 0;
+    if (Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(c) && a !== 0) {
+      const disc = b * b - 4 * a * c;
+      const fmt = (n: number) => (Math.abs(n - Math.round(n)) < 1e-10 ? String(Math.round(n)) : n.toFixed(6));
+      if (disc >= 0) {
+        const s = Math.sqrt(disc);
+        const r1 = (-b - s) / (2 * a);
+        const r2 = (-b + s) / (2 * a);
+        const roots = r1 <= r2 ? [r1, r2] : [r2, r1];
+        return {
+          ok: true,
+          kind: "equation",
+          input: q,
+          exact: Math.abs(roots[0] - roots[1]) < 1e-10 ? fmt(roots[0]) : `${fmt(roots[0])}, ${fmt(roots[1])}`,
+          numeric: roots.map((r) => Number(r.toFixed(6))),
+          steps: `discriminant Δ = b² - 4ac = ${fmt(disc)}`,
+        };
+      } else {
+        const re = -b / (2 * a);
+        const im = Math.sqrt(-disc) / Math.abs(2 * a);
+        return {
+          ok: true,
+          kind: "equation_complex",
+          input: q,
+          exact: `${fmt(re)} - ${fmt(im)}i, ${fmt(re)} + ${fmt(im)}i`,
+          steps: `discriminant Δ = b² - 4ac = ${fmt(disc)} < 0 (complex roots)`,
+        };
+      }
+    }
+  }
+
+  // Safe scientific arithmetic expression
+  try {
+    const stripped = q.replace(/^(?:calculate|compute|evaluate|solve)\s+/i, "").trim();
+    if (/^[0-9a-zA-Z+\-*/().\s^]+$/.test(stripped) && /[+\-*/^(]/.test(stripped)) {
+      const val = safeEvalMath(stripped);
+      return {
+        ok: true,
+        kind: "expression",
+        input: stripped,
+        exact: String(Number(val.toPrecision(10))),
+        numeric: val,
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+async function ddgSearchEdge(
+  query: string,
+  maxResults = 5,
+): Promise<{ ok: boolean; results: Array<Record<string, unknown>>; error: string | null }> {
+  try {
+    const u = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}&kp=1`;
+    const r = await fetch(u, {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; ShipmentAI/0.2)" },
+      signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+    });
+    if (!r.ok) return { ok: false, results: [], error: `DuckDuckGo HTTP ${r.status}` };
+    const html = await readTextCapped(r, MAX_HTML_BYTES);
+    const out: Array<Record<string, unknown>> = [];
+    const seen = new Set<string>();
+    const rx = /<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+    for (const m of html.matchAll(rx)) {
+      let href = decodeHtmlEntities(m[1]);
+      const ud = /[?&]uddg=([^&]+)/.exec(href);
+      if (ud) {
+        const decoded = safeDecodeURIComponent(ud[1]);
+        if (!decoded) continue;
+        href = decoded;
+      }
+      const cls = classifySafeUrl(href);
+      if (!cls.ok || seen.has(href)) continue;
+      seen.add(href);
+      const title = decodeHtmlEntities(m[2].replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
+      out.push({
+        source: cls.host,
+        location: (title || cls.host).slice(0, 100),
+        url: href,
+        text: `HTTPS result from ${cls.host}.`,
+        safety_tier: cls.tier,
+        safety_label: cls.label,
+        kind: "web",
+      });
+      if (out.length >= maxResults) break;
+    }
+    const order: Record<string, number> = { official: 0, reference: 1, https_verified: 2 };
+    out.sort((a, b) => (order[String(a.safety_tier)] ?? 2) - (order[String(b.safety_tier)] ?? 2));
+    return { ok: true, results: out, error: null };
+  } catch (e) {
+    return { ok: false, results: [], error: String(e).slice(0, 140) };
+  }
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    // Structured JSON request log (never logs API keys, headers, query strings, or user prompts)
+    console.log(JSON.stringify({ method: request.method, path, ts: new Date().toISOString() }));
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: SECURITY_HEADERS });
+    }
+
+    if (path === "/healthz") {
+      return jsonResp({
+        status: "ok",
+        lab_model_loaded: false,
+        runtime: "cloudflare-workers-edge",
+        assistant_provider: {
+          mode: "zero_key_local",
+          label: "Edge tools (DuckDuckGo + safe math/chem + BYO API)",
+          external_api: false,
+          configured: true,
+        },
+        indexed_docs: 0,
+      });
+    }
+
+    if (path === "/v1/meta") {
+      return jsonResp({
+        name: "Shipment AI",
+        is_logistics_product: false,
+        notice: "Shipment AI is NOT a logistics product.",
+        lab_model_loaded: false,
+        third_party_model_used: false,
+        source_repo: "https://github.com/karpathy/nanochat",
+        source_commit: "92d63d4e8bb4df75c3b71618f31ddde2378b2bcd",
+        source_license: "MIT",
+        model_tag: "edge-assistant",
+        model_step: 0,
+        checkpoint_sha256: "Self-host Python FastAPI backend for local nanochat weights",
+        param_count: 0,
+        vocab_size: 32768,
+        max_seq_len: 2048,
+        compute_dtype: "edge",
+        device: "Cloudflare Edge",
+        val_bpb: null,
+        limits: [
+          "Public edge deployment runs Assistant Mode (HTTPS DuckDuckGo search, safe math/chem check, BYO API providers).",
+          "Glass Box Lab PyTorch weights run locally via Python FastAPI backend (zero third-party AI).",
+          "No personal host GPU names, usernames, or filesystem paths are exposed.",
+        ],
+        datasets: [
+          { name: "karpathy/fineweb-edu-100b-shuffle", license: "ODC-By 1.0", role: "pretrain (Lab Mode)" },
+          { name: "HuggingFaceTB/smol-smoltalk", license: "Apache 2.0 (synthetic subsets)", role: "sft (Lab Mode)" },
+          { name: "data/identity_shipment.jsonl", license: "First-party", role: "sft (Lab Mode)" },
+        ],
+      });
+    }
+
+    if (path === "/v1/assistant/status") {
+      const catalog = [
+        {
+          id: "zero_key_local",
+          label: "Zero-key (DuckDuckGo + Math/Chem)",
+          env_key: null,
+          env_configured: true,
+          default_model: "edge-tools",
+          presets: [],
+        },
+        ...Object.entries(PROVIDERS).map(([id, spec]) => ({
+          id,
+          label: spec.label,
+          env_key: spec.envKey,
+          env_configured: Boolean(env[spec.envKey]),
+          default_model: spec.defaultModel,
+          presets: spec.presets,
+        })),
+      ];
+      return jsonResp({
+        provider: {
+          mode: "zero_key_local",
+          label: "Zero-key (DuckDuckGo + Math/Chem)",
+          external_api: false,
+          configured: true,
+        },
+        providers: catalog,
+        max_upload_mb: 100,
+        docs: [],
+      });
+    }
+
+    if (path === "/v1/assistant/openrouter-models") {
+      try {
+        const r = await fetch("https://openrouter.ai/api/v1/models", {
+          signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+        });
+        if (!r.ok) return jsonResp({ detail: `OpenRouter returned ${r.status}` }, 502);
+        const body = (await r.json()) as {
+          data?: Array<{
+            id?: string;
+            name?: string;
+            pricing?: { prompt?: string; completion?: string };
+            context_length?: number;
+          }>;
+        };
+        const models = (body.data || [])
+          .map((item) => {
+            const id = String(item.id || "");
+            const free =
+              id.endsWith(":free") ||
+              id === "openrouter/free" ||
+              (item.pricing?.prompt === "0" && item.pricing?.completion === "0");
+            return { id, name: String(item.name || id), free, context_length: item.context_length };
+          })
+          .filter((m) => m.free || /nemotron|qwen|deepseek|gemini|claude/i.test(m.id))
+          .sort((a, b) => Number(b.free) - Number(a.free) || a.id.localeCompare(b.id))
+          .slice(0, 120);
+        return jsonResp({ ok: true, models });
+      } catch {
+        return jsonResp({ detail: "Could not fetch OpenRouter model catalog." }, 502);
+      }
+    }
+
+    if (path === "/v1/assistant/solve" && request.method === "POST") {
+      const body = (await request.json().catch(() => ({}))) as { expression?: unknown };
+      const expr = typeof body.expression === "string" ? body.expression : "";
+      if (expr.length > MAX_EXPR_CHARS) {
+        return jsonResp({ detail: `Expression too long (max ${MAX_EXPR_CHARS} chars).` }, 400);
+      }
+      const res = solveStem(expr);
+      if (!res) {
+        return jsonResp(
+          { detail: "Unsupported expression on edge solver. Self-host Python backend for full SymPy calculus." },
+          400,
+        );
+      }
+      return jsonResp(res);
+    }
+
+    if (path === "/v1/assistant/chat" && request.method === "POST") {
+      const body = (await request.json().catch(() => ({}))) as {
+        question?: unknown;
+        use_sympy?: boolean;
+        use_web_search?: boolean;
+        web_max_results?: number;
+        provider?: unknown;
+        model?: unknown;
+        temperature?: number;
+        max_tokens?: number;
+      };
+      const question = typeof body.question === "string" ? body.question.trim() : "";
+      if (!question) return jsonResp({ detail: "Question is required." }, 400);
+      if (question.length > MAX_QUESTION_CHARS) {
+        return jsonResp({ detail: `Question exceeds ${MAX_QUESTION_CHARS} characters.` }, 400);
+      }
+
+      const stem = body.use_sympy !== false ? solveStem(question) : null;
+      let webResults: Array<Record<string, unknown>> = [];
+      let webError: string | null = null;
+      if (body.use_web_search !== false) {
+        const w = await ddgSearchEdge(question, clamp(Math.floor(Number(body.web_max_results) || 5), 1, 8));
+        webResults = w.results;
+        webError = w.error;
+      }
+
+      const sessionKey = (request.headers.get("x-provider-api-key") || "").trim();
+      const reqProv = typeof body.provider === "string" ? body.provider.toLowerCase().trim() : "auto";
+      const chosenId =
+        reqProv in PROVIDERS
+          ? reqProv
+          : reqProv === "auto"
+            ? Object.keys(PROVIDERS).find((k) => Boolean(env[PROVIDERS[k].envKey])) || "zero_key_local"
+            : "zero_key_local";
+
+      if (chosenId !== "zero_key_local" && chosenId in PROVIDERS) {
+        const spec = PROVIDERS[chosenId];
+        const key = sessionKey || (env[spec.envKey] as string | undefined);
+        if (!key) {
+          return jsonResp(
+            {
+              detail: `${spec.label} requires an API key. Enter a session key in settings or configure ${spec.envKey}.`,
+            },
+            400,
+          );
+        }
+        const rawModel = typeof body.model === "string" ? body.model.trim() : "";
+        if (rawModel && (rawModel.length > 128 || !MODEL_ID_RE.test(rawModel))) {
+          return jsonResp({ detail: "Invalid model ID characters." }, 400);
+        }
+        const model = rawModel || spec.defaultModel;
+        const temp = clamp(Number(body.temperature ?? 0.4), 0, 2);
+        const maxTokens = Math.floor(clamp(Number(body.max_tokens ?? 1024), 1, 8192));
+
+        const sys =
+          "You are Shipment AI Assistant Mode. Answer clearly and concisely. Cite any provided HTTPS web links inline and check math against provided verified results.";
+        const ctx: string[] = [];
+        if (stem && stem.ok) ctx.push(`VERIFIED RESULT: ${stem.input} => ${stem.exact}`);
+        if (webResults.length > 0) {
+          ctx.push("WEB RESULTS:\n" + webResults.map((w) => `[${w.source}] ${w.location} (${w.url})`).join("\n"));
+        }
+        ctx.push(`QUESTION:\n${question}`);
+        const prompt = ctx.join("\n\n");
+
+        try {
+          if (chosenId === "gemini") {
+            const gr = await fetch(`${spec.url}/${encodeURIComponent(model)}:generateContent`, {
+              method: "POST",
+              headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: sys }] },
+                contents: [{ role: "user", parts: [{ text: prompt }] }],
+                generationConfig: { temperature: temp, maxOutputTokens: maxTokens },
+              }),
+              signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+            });
+            if (!gr.ok) return jsonResp({ detail: `Gemini API returned HTTP ${gr.status}.` }, 502);
+            const gd = (await gr.json()) as {
+              candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+            };
+            return jsonResp({
+              answer: gd.candidates?.[0]?.content?.parts?.[0]?.text || "",
+              provider: { mode: "gemini", label: `Google Gemini (${model})`, external_api: true, configured: true },
+              stem_result: stem,
+              citations: [],
+              web_results: webResults,
+              web_error: webError,
+            });
+          }
+
+          const headers: Record<string, string> = {
+            Authorization: `Bearer ${key}`,
+            "Content-Type": "application/json",
+          };
+          if (chosenId === "openrouter") {
+            headers["HTTP-Referer"] = url.origin;
+            headers["X-Title"] = "Shipment AI";
+          }
+          const or = await fetch(spec.url, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              model,
+              messages: [
+                { role: "system", content: sys },
+                { role: "user", content: prompt },
+              ],
+              temperature: temp,
+              max_tokens: maxTokens,
+            }),
+            signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+          });
+          if (!or.ok) {
+            return jsonResp(
+              { detail: `${spec.label} returned HTTP ${or.status} (check key & model ID '${model}').` },
+              502,
+            );
+          }
+          const od = (await or.json()) as { choices?: Array<{ message?: { content?: string } }> };
+          return jsonResp({
+            answer: od.choices?.[0]?.message?.content || "",
+            provider: { mode: chosenId, label: `${spec.label} (${model})`, external_api: true, configured: true },
+            stem_result: stem,
+            citations: [],
+            web_results: webResults,
+            web_error: webError,
+          });
+        } catch {
+          return jsonResp({ detail: `${spec.label} request timed out or failed.` }, 504);
+        }
+      }
+
+      const lines: string[] = [];
+      if (stem && stem.ok) lines.push(`Verified (${stem.kind}): ${stem.exact}`);
+      if (webResults.length > 0) {
+        lines.push("Safest HTTPS DuckDuckGo sources:");
+        webResults.slice(0, 5).forEach((w, i) => lines.push(`${i + 1}. ${w.location} (${w.source}) — ${w.url}`));
+      }
+      if (lines.length === 0) {
+        lines.push(
+          "Zero-key edge mode active. Enable DuckDuckGo search, enter a math/chemistry expression (e.g. molar mass Ca(OH)2, sqrt(2) + pi, or x^2 - 5x + 6 = 0), or connect a free API key in Provider & model settings.",
+        );
+      } else {
+        lines.push(
+          "Connect an OpenRouter, Gemini, Groq, DeepSeek, Qwen, or NVIDIA NIM key in settings to synthesize full prose answers over these verified results.",
+        );
+      }
+      return jsonResp({
+        answer: lines.join("\n\n"),
+        provider: {
+          mode: "zero_key_local",
+          label: "Zero-key (DuckDuckGo + Math/Chem)",
+          external_api: false,
+          configured: true,
+        },
+        stem_result: stem,
+        citations: [],
+        web_results: webResults,
+        web_error: webError,
+      });
+    }
+
+    if (path === "/v1/chat/stream") {
+      return jsonResp(
+        {
+          detail:
+            "Glass Box Lab PyTorch weights run on the self-hosted Python backend (start serve/app.py locally or on a GPU host). Zero third-party LLMs spoof Lab Mode.",
+        },
+        503,
+      );
+    }
+
+    if (path === "/v1/assistant/upload" || path === "/v1/assistant/url") {
+      return jsonResp(
+        {
+          detail:
+            "100 MB file RAG and full SymPy/PDF parsing run on the self-hosted Python FastAPI backend (see DEPLOYMENT.md).",
+        },
+        503,
+      );
+    }
+
+    // Serve static Next.js build + install scripts from Cloudflare Workers Static Assets
+    const assetResp = await env.ASSETS.fetch(request);
+    const out = new Response(assetResp.body, assetResp);
+    for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
+      out.headers.set(k, v);
+    }
+    return out;
+  },
+};

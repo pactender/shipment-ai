@@ -1,0 +1,6 @@
+Train identity examples: 40
+Held-out custom eval prompts: 30
+Exact prompt collisions: 0 []
+8-gram collisions: 0 []
+FineWeb-Edu val shard isolated: shard_01822.parquet (sha256=a97e7f2f4680561c...)
+PASS: wrote <repo>\configs\eval_freeze.json

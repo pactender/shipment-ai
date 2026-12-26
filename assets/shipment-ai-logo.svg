@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160" role="img" aria-label="Shipment AI">
+  <!-- Emblem -->
+  <g transform="translate(80, 12) scale(1.25)">
+    <path d="M32 7 L32 41 L14 41 Z" fill="#3bb0c4"/>
+    <path d="M35 16 L51 41 L35 41 Z" fill="#8a3db8"/>
+    <path d="M8 45 L56 45 L47 55 L17 55 Z" fill="#24235a"/>
+    <line x1="12" y1="59" x2="52" y2="59" stroke="#24235a" stroke-width="2" stroke-linecap="square"/>
+    <rect x="30.5" y="7" width="3" height="36" fill="#24235a"/>
+    <circle cx="32" cy="7" r="2.5" fill="#3bb0c4"/>
+  </g>
+  <!-- Crisp geometric rule -->
+  <line x1="56" y1="106" x2="184" y2="106" stroke="#24235a" stroke-width="1"/>
+  <!-- Brand wordmark -->
+  <text x="120" y="130" text-anchor="middle" fill="#171426" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="20" font-weight="700" letter-spacing="-0.4">SHIPMENT <tspan fill="#3f7ee8">AI</tspan></text>
+  <text x="120" y="146" text-anchor="middle" fill="#524e63" font-family="'JetBrains Mono', ui-monospace, monospace" font-size="7.5" letter-spacing="1.8">GLASS BOX · ASSISTANT</text>
+</svg>

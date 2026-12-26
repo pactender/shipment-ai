@@ -1,0 +1,69 @@
+python.exe : 2026-12-26 12:23:24,121 - nanochat.common - [32m[1mINFO[0m - Distributed world size: 1
+At line:13 char:1
++ & $py scripts\shipment_sft.py --model-tag=tiny-d4 --out-tag=shipment- ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (2026-12-26 12:2...d world size: 1:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+2026-12-26 12:23:24,122 - nanochat.checkpoint_manager - [32m[1mINFO[0m - Loading model from 
+<repo>\.cache\nanochat\base_checkpoints\tiny-d4 with step 220
+2026-12-26 12:23:24,390 - nanochat.checkpoint_manager - [32m[1mINFO[0m - Building model with config: 
+{'sequence_len': 512, 'vocab_size': 32768, 'n_layer': 4, 'n_head': 4, 'n_kv_head': 4, 'n_embd': 256, 'window_pattern': 
+'L'}
+2026-12-26 12:23:44,731 - nanochat.checkpoint_manager - [32m[1mINFO[0m - Saved model parameters to: 
+<repo>\.cache\nanochat\chatsft_checkpoints\shipment-tiny-d4\model_000040.pt
+2026-12-26 12:23:44,745 - nanochat.checkpoint_manager - [32m[1mINFO[0m - Saved metadata to: 
+<repo>\.cache\nanochat\chatsft_checkpoints\shipment-tiny-d4\meta_000040.json
+2026-12-26 12:23:45,324 - nanochat.checkpoint_manager - [32m[1mINFO[0m - Saved optimizer state to: 
+<repo>\.cache\nanochat\chatsft_checkpoints\shipment-tiny-d4\optim_000040_rank0.pt
+Autodetected device type: cuda
+COMPUTE_DTYPE: torch.bfloat16 (auto-detected: CUDA SM 86 (bf16 supported))
+SFT optimizer steps: 40 | grad_accum: 2 | total_bs: 4096
+Scaling the LR for the AdamW parameters ∝1/√(256/768) = 1.732051
+Added identity task: <repo>\data\identity_shipment.jsonl x8
+Train rows: 567,576 | Val monitoring rows (no test splits!): 4,400
+Step 0000/0040 | val_bpb: 3.7292 (best: 3.7292)
+step 0001/0040 | loss: 6.7836 | lrm: 0.250 | dt: 1023ms | tok/s: 4,005 | epoch: 1
+step 0002/0040 | loss: 7.3028 | lrm: 0.500 | dt: 280ms | tok/s: 14,627 | epoch: 1
+step 0003/0040 | loss: 6.6702 | lrm: 0.750 | dt: 278ms | tok/s: 14,728 | epoch: 1
+step 0004/0040 | loss: 6.4127 | lrm: 1.000 | dt: 271ms | tok/s: 15,131 | epoch: 1
+step 0005/0040 | loss: 6.6157 | lrm: 1.000 | dt: 272ms | tok/s: 15,068 | epoch: 1
+step 0006/0040 | loss: 6.5228 | lrm: 1.000 | dt: 269ms | tok/s: 15,214 | epoch: 1
+step 0007/0040 | loss: 6.3011 | lrm: 1.000 | dt: 272ms | tok/s: 15,033 | epoch: 1
+step 0008/0040 | loss: 6.3171 | lrm: 1.000 | dt: 270ms | tok/s: 15,174 | epoch: 1
+step 0009/0040 | loss: 6.2868 | lrm: 1.000 | dt: 271ms | tok/s: 15,115 | epoch: 1
+step 0010/0040 | loss: 6.7758 | lrm: 1.000 | dt: 270ms | tok/s: 15,188 | epoch: 1
+step 0011/0040 | loss: 6.6599 | lrm: 1.000 | dt: 268ms | tok/s: 15,298 | epoch: 1
+step 0012/0040 | loss: 6.1852 | lrm: 1.000 | dt: 274ms | tok/s: 14,922 | epoch: 1
+step 0013/0040 | loss: 5.5845 | lrm: 1.000 | dt: 272ms | tok/s: 15,051 | epoch: 1
+step 0014/0040 | loss: 5.6134 | lrm: 1.000 | dt: 275ms | tok/s: 14,879 | epoch: 1
+step 0015/0040 | loss: 6.7414 | lrm: 1.000 | dt: 270ms | tok/s: 15,174 | epoch: 1
+step 0016/0040 | loss: 6.3227 | lrm: 1.000 | dt: 272ms | tok/s: 15,082 | epoch: 1
+step 0017/0040 | loss: 6.4252 | lrm: 1.000 | dt: 276ms | tok/s: 14,857 | epoch: 1
+step 0018/0040 | loss: 6.5415 | lrm: 1.000 | dt: 290ms | tok/s: 14,138 | epoch: 1
+step 0019/0040 | loss: 6.0881 | lrm: 1.000 | dt: 296ms | tok/s: 13,856 | epoch: 1
+step 0020/0040 | loss: 6.0806 | lrm: 1.000 | dt: 287ms | tok/s: 14,293 | epoch: 1
+Step 0020/0040 | val_bpb: 2.8667 (best: 2.8667)
+step 0021/0040 | loss: 5.6276 | lrm: 1.000 | dt: 274ms | tok/s: 14,964 | epoch: 1
+step 0022/0040 | loss: 6.0641 | lrm: 1.000 | dt: 308ms | tok/s: 13,291 | epoch: 1
+step 0023/0040 | loss: 5.9361 | lrm: 1.000 | dt: 317ms | tok/s: 12,916 | epoch: 1
+step 0024/0040 | loss: 5.9116 | lrm: 1.000 | dt: 267ms | tok/s: 15,367 | epoch: 1
+step 0025/0040 | loss: 5.8389 | lrm: 0.941 | dt: 274ms | tok/s: 14,932 | epoch: 1
+step 0026/0040 | loss: 6.3123 | lrm: 0.881 | dt: 319ms | tok/s: 12,856 | epoch: 1
+step 0027/0040 | loss: 5.6995 | lrm: 0.822 | dt: 279ms | tok/s: 14,676 | epoch: 1
+step 0028/0040 | loss: 5.3172 | lrm: 0.762 | dt: 277ms | tok/s: 14,781 | epoch: 1
+step 0029/0040 | loss: 5.4274 | lrm: 0.703 | dt: 272ms | tok/s: 15,044 | epoch: 1
+step 0030/0040 | loss: 6.1835 | lrm: 0.644 | dt: 279ms | tok/s: 14,658 | epoch: 1
+step 0031/0040 | loss: 6.2133 | lrm: 0.584 | dt: 272ms | tok/s: 15,037 | epoch: 1
+step 0032/0040 | loss: 6.1348 | lrm: 0.525 | dt: 272ms | tok/s: 15,066 | epoch: 1
+step 0033/0040 | loss: 5.4571 | lrm: 0.466 | dt: 270ms | tok/s: 15,175 | epoch: 1
+step 0034/0040 | loss: 5.7910 | lrm: 0.406 | dt: 269ms | tok/s: 15,237 | epoch: 1
+step 0035/0040 | loss: 6.0020 | lrm: 0.347 | dt: 279ms | tok/s: 14,673 | epoch: 1
+step 0036/0040 | loss: 5.5133 | lrm: 0.287 | dt: 281ms | tok/s: 14,574 | epoch: 1
+step 0037/0040 | loss: 5.0828 | lrm: 0.228 | dt: 273ms | tok/s: 14,996 | epoch: 1
+step 0038/0040 | loss: 5.8964 | lrm: 0.169 | dt: 271ms | tok/s: 15,112 | epoch: 1
+step 0039/0040 | loss: 5.3768 | lrm: 0.109 | dt: 280ms | tok/s: 14,640 | epoch: 1
+step 0040/0040 | loss: 5.6559 | lrm: 0.050 | dt: 271ms | tok/s: 15,103 | epoch: 1
+Step 0040/0040 | val_bpb: 2.7112 (best: 2.7112)
+Peak VRAM: 1534.64 MiB
+Saved Shipment AI SFT checkpoint to <repo>\.cache\nanochat\chatsft_checkpoints\shipment-tiny-d4 (step 40)

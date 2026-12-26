@@ -1,0 +1,129 @@
+python.exe : 2026-12-26 12:14:28,173 - nanochat.common - [32m[1mINFO[0m - Distributed world size: 1
+At line:6 char:1
++ & $py -m scripts.base_train `
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (2026-12-26 12:1...d world size: 1:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+2026-12-26 12:14:28,174 - nanochat.common - [33m[1mWARNING[0m - Peak flops undefined for: NVIDIA GeForce RTX 2050, 
+MFU will show as 0%
+2026-12-26 12:14:49,599 - nanochat.checkpoint_manager - [32m[1mINFO[0m - Saved model parameters to: 
+<repo>\.cache\nanochat\base_checkpoints\tiny-d4\model_000060.pt
+2026-12-26 12:14:49,601 - nanochat.checkpoint_manager - [32m[1mINFO[0m - Saved metadata to: 
+<repo>\.cache\nanochat\base_checkpoints\tiny-d4\meta_000060.json
+2026-12-26 12:14:50,165 - nanochat.checkpoint_manager - [32m[1mINFO[0m - Saved optimizer state to: 
+<repo>\.cache\nanochat\base_checkpoints\tiny-d4\optim_000060_rank0.pt
+
+                                                       █████                █████
+                                                      ░░███                ░░███
+     ████████    ██████   ████████    ██████   ██████  ░███████    ██████  ███████
+    ░░███░░███  ░░░░░███ ░░███░░███  ███░░███ ███░░███ ░███░░███  ░░░░░███░░░███░
+     ░███ ░███   ███████  ░███ ░███ ░███ ░███░███ ░░░  ░███ ░███   ███████  ░███
+     ░███ ░███  ███░░███  ░███ ░███ ░███ ░███░███  ███ ░███ ░███  ███░░███  ░███ ███
+     ████ █████░░████████ ████ █████░░██████ ░░██████  ████ █████░░███████  ░░█████
+    ░░░░ ░░░░░  ░░░░░░░░ ░░░░ ░░░░░  ░░░░░░   ░░░░░░  ░░░░ ░░░░░  ░░░░░░░░   ░░░░░
+    
+Autodetected device type: cuda
+GPU: NVIDIA GeForce RTX 2050 | Peak FLOPS (BF16): inf
+COMPUTE_DTYPE: torch.bfloat16 (auto-detected: CUDA SM 86 (bf16 supported))
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+WARNING: Flash Attention 3 not available, using PyTorch SDPA fallback
+WARNING: Training will be less efficient without FA3
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+Vocab size: 32,768
+Model config:
+{
+  "sequence_len": 512,
+  "vocab_size": 32768,
+  "n_layer": 4,
+  "n_head": 4,
+  "n_kv_head": 4,
+  "n_embd": 256,
+  "window_pattern": "L"
+}
+Resuming optimization from step 30
+Parameter counts:
+wte                     : 8,388,608
+value_embeds            : 16,777,216
+lm_head                 : 8,388,608
+transformer_matrices    : 3,145,824
+scalars                 : 34
+total                   : 36,700,290
+Estimated FLOPs per token: 7.549819e+07
+Scaling LRs by 0.1250 for batch size 8,192 (reference: 524,288)
+Scaling weight decay from 0.280000 to 0.334091 for depth 4
+Scaling the LR for the AdamW parameters ∝1/√(256/768) = 1.732051
+
+================================================================================
+  WARNING: DATASET UPGRADE REQUIRED
+================================================================================
+
+  Could not find: <repo>\.cache\nanochat\base_data_climbmix
+
+  nanochat recently switched from FinewebEdu-100B to ClimbMix-400B.
+  Everyone who does `git pull` as of March 4, 2026 is expected to see this message.
+  To upgrade to the new ClimbMix-400B dataset, run these two commands:
+
+    python -m nanochat.dataset -n 170     # download ~170 shards, enough for GPT-2, adjust as desired
+    python -m scripts.tok_train           # re-train tokenizer on new ClimbMix data
+
+  For now, falling back to your old FinewebEdu-100B dataset...
+================================================================================
+
+Using user-provided number of iterations: 60
+Total number of training tokens: 491,520
+Tokens : Scaling params ratio: 0.04
+Total training FLOPs estimate: 3.710887e+13
+Tokens / micro-batch / rank: 4 x 512 = 2,048
+Tokens / micro-batch: 2,048
+Total batch size 8,192 => gradient accumulation steps: 4
+Step 00030 | Validation bpb: 2.582509
+<|bos|>The capital of France is a, and the , and the , and the , and the
+<|bos|>The chemical symbol of gold is a, and the , and the , and the , and the
+<|bos|>If yesterday was Friday, then tomorrow will be, and the , and the , and the , and the 
+<|bos|>The opposite of hot is a, and the , and the , and the , and the
+<|bos|>The planets of the solar system are: , and the , and the , and the , and the
+<|bos|>My favorite color is a, and the , and the , and the , and the
+<|bos|>If 5*x + 3 = 13, then x is a, and the , and the , and the , and the
+step 00030/00060 (50.00%) | loss: 9.047290 | lrm: 0.78 | dt: 635.34ms | tok/sec: 12,893 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.15m | eta: 0.2m
+step 00031/00060 (51.67%) | loss: 8.925830 | lrm: 0.80 | dt: 426.64ms | tok/sec: 19,201 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.15m | eta: 0.2m
+step 00032/00060 (53.33%) | loss: 8.802229 | lrm: 0.82 | dt: 431.03ms | tok/sec: 19,005 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.16m | eta: 0.2m
+step 00033/00060 (55.00%) | loss: 8.690872 | lrm: 0.85 | dt: 432.42ms | tok/sec: 18,944 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.17m | eta: 0.2m
+step 00034/00060 (56.67%) | loss: 8.601076 | lrm: 0.88 | dt: 423.61ms | tok/sec: 19,338 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.18m | eta: 0.2m
+step 00035/00060 (58.33%) | loss: 8.481613 | lrm: 0.90 | dt: 426.36ms | tok/sec: 19,213 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.18m | eta: 0.2m
+step 00036/00060 (60.00%) | loss: 8.417735 | lrm: 0.93 | dt: 425.17ms | tok/sec: 19,267 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.19m | eta: 0.2m
+step 00037/00060 (61.67%) | loss: 8.325845 | lrm: 0.95 | dt: 438.07ms | tok/sec: 18,700 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.20m | eta: 0.2m
+step 00038/00060 (63.33%) | loss: 8.290286 | lrm: 0.97 | dt: 431.06ms | tok/sec: 19,004 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.20m | eta: 0.2m
+step 00039/00060 (65.00%) | loss: 8.222390 | lrm: 1.00 | dt: 428.23ms | tok/sec: 19,130 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.21m | eta: 0.2m
+step 00040/00060 (66.67%) | loss: 8.179691 | lrm: 0.54 | dt: 425.56ms | tok/sec: 19,249 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.22m | eta: 0.1m
+step 00041/00060 (68.33%) | loss: 8.125559 | lrm: 0.51 | dt: 425.29ms | tok/sec: 19,262 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.23m | eta: 0.1m
+step 00042/00060 (70.00%) | loss: 8.075079 | lrm: 0.49 | dt: 422.56ms | tok/sec: 19,386 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.23m | eta: 0.1m
+step 00043/00060 (71.67%) | loss: 8.023867 | lrm: 0.46 | dt: 422.31ms | tok/sec: 19,398 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.24m | eta: 0.1m
+step 00044/00060 (73.33%) | loss: 7.973752 | lrm: 0.44 | dt: 425.15ms | tok/sec: 19,268 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.25m | eta: 0.1m
+Step 00045 | Validation bpb: 2.436556
+step 00045/00060 (75.00%) | loss: 7.927021 | lrm: 0.42 | dt: 425.19ms | tok/sec: 19,266 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.25m | eta: 0.1m
+step 00046/00060 (76.67%) | loss: 7.875373 | lrm: 0.39 | dt: 426.05ms | tok/sec: 19,227 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.26m | eta: 0.1m
+step 00047/00060 (78.33%) | loss: 7.847209 | lrm: 0.37 | dt: 431.19ms | tok/sec: 18,998 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.27m | eta: 0.1m
+step 00048/00060 (80.00%) | loss: 7.816355 | lrm: 0.34 | dt: 425.73ms | tok/sec: 19,242 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.27m | eta: 0.1m
+step 00049/00060 (81.67%) | loss: 7.782788 | lrm: 0.32 | dt: 420.26ms | tok/sec: 19,492 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.28m | eta: 0.1m
+step 00050/00060 (83.33%) | loss: 7.707456 | lrm: 0.29 | dt: 426.95ms | tok/sec: 19,187 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.29m | eta: 0.1m
+step 00051/00060 (85.00%) | loss: 7.690749 | lrm: 0.27 | dt: 431.31ms | tok/sec: 18,993 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.30m | eta: 0.1m
+step 00052/00060 (86.67%) | loss: 7.648252 | lrm: 0.24 | dt: 429.95ms | tok/sec: 19,053 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.30m | eta: 0.1m
+step 00053/00060 (88.33%) | loss: 7.622865 | lrm: 0.22 | dt: 415.11ms | tok/sec: 19,734 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.31m | eta: 0.1m
+step 00054/00060 (90.00%) | loss: 7.585058 | lrm: 0.20 | dt: 417.59ms | tok/sec: 19,617 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.32m | eta: 0.0m
+step 00055/00060 (91.67%) | loss: 7.576054 | lrm: 0.17 | dt: 425.26ms | tok/sec: 19,263 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.32m | eta: 0.0m
+step 00056/00060 (93.33%) | loss: 7.537099 | lrm: 0.15 | dt: 422.48ms | tok/sec: 19,390 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.33m | eta: 0.0m
+step 00057/00060 (95.00%) | loss: 7.511223 | lrm: 0.12 | dt: 422.99ms | tok/sec: 19,366 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.34m | eta: 0.0m
+step 00058/00060 (96.67%) | loss: 7.476794 | lrm: 0.10 | dt: 423.16ms | tok/sec: 19,359 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.35m | eta: 0.0m
+step 00059/00060 (98.33%) | loss: 7.484604 | lrm: 0.07 | dt: 423.34ms | tok/sec: 19,350 | bf16_mfu: 0.00 | epoch: 1 pq: 0 rg: 3 | total time: 0.35m | eta: 0.0m
+Step 00060 | Validation bpb: 2.385803
+<|bos|>The capital of France is the of the of the of the of the of the of the of the of
+<|bos|>The chemical symbol of gold is the of the of the of the of the of the of the of the of
+<|bos|>If yesterday was Friday, then tomorrow will be, the of the of the of the of the of the of the of the
+<|bos|>The opposite of hot is the of the of the of the of the of the of the of the of
+<|bos|>The planets of the solar system are: the of the of the of the of the of the of the of the of
+<|bos|>My favorite color is the of the of the of the of the of the of the of the of
+<|bos|>If 5*x + 3 = 13, then x is the of the of the of the of the of the of the of the of
+Peak memory usage: 1501.99MiB
+Total training time: 0.35m
+Minimum validation bpb: 2.385803

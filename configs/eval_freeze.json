@@ -1,0 +1,28 @@
+{
+  "ngram_check": 8,
+  "identity_train_count": 40,
+  "custom_eval_count": 30,
+  "exact_collisions": 0,
+  "ngram_collisions": 0,
+  "fineweb_val": {
+    "repo_id": "karpathy/fineweb-edu-100b-shuffle",
+    "license": "ODC-By-1.0",
+    "val_shard": "shard_01822.parquet",
+    "val_sha256": "a97e7f2f4680561c1fdf0461295b0cfc38d85f497ba03851ab267ac1b8165990"
+  },
+  "frozen_splits": {
+    "pretrain_val": "karpathy/fineweb-edu-100b-shuffle/shard_01822.parquet",
+    "mmlu_eval": "cais/mmlu all/test",
+    "gsm8k_eval": "openai/gsm8k main/test",
+    "arc_eval": "allenai/ai2_arc ARC-Easy/test, ARC-Challenge/test",
+    "humaneval_eval": "openai/openai_humaneval test",
+    "custom_eval": "data/eval_custom/shipment_eval.jsonl"
+  },
+  "sha256": {
+    "data/eval_custom/shipment_eval.jsonl": "3e196150652bd448cbd07a92e38d6f293161a69402591b4ecccb2b419ec0afe1",
+    "data/identity_shipment.jsonl": "e6659e5244bc7756f0b14839fb80ad0a3f213bf6c02d3c5e6ee26587060e8ad5",
+    "task_data/cais--mmlu/all/test/00000.parquet": "74a41822ce7d3def56e1682f958469c04642a5336a5ce912fa375fdb90fb25d7",
+    "task_data/openai--gsm8k/main/test/00000.parquet": "ee7b8da9e381df27b9e3f7758a159ab2bdaa4dbaa910546cbbc47e0cb44e4f59",
+    "task_data/HuggingFaceTB--smol-smoltalk/default/test/00000.parquet": "be6773dcce145f3918ff14237b1f765affa427b0b13f6a02d397e665ac908b9a"
+  }
+}

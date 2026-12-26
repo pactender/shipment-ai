@@ -1,0 +1,98 @@
+python.exe : 2026-12-26 12:14:58,025 - nanochat.common - [32m[1mINFO[0m - Distributed world size: 1
+At line:25 char:1
++ & $py -m scripts.base_eval --model-tag=tiny-d4 --eval=bpb,sample --de ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (2026-12-26 12:1...d world size: 1:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+2026-12-26 12:14:58,025 - nanochat.checkpoint_manager - [32m[1mINFO[0m - Loading model from 
+<repo>\.cache\nanochat\base_checkpoints\tiny-d4 with step 60
+2026-12-26 12:14:58,831 - nanochat.checkpoint_manager - [32m[1mINFO[0m - Building model with config: 
+{'sequence_len': 512, 'vocab_size': 32768, 'n_layer': 4, 'n_head': 4, 'n_kv_head': 4, 'n_embd': 256, 'window_pattern': 
+'L'}
+Autodetected device type: cuda
+Evaluating model: base_model (step 60)
+Eval modes: bpb, sample
+
+================================================================================
+Model Samples
+================================================================================
+
+Conditioned samples:
+--------------------------------------------------------------------------------
+<|bos|>The capital of France is the of the of the of the of the of the of the of the of
+--------------------------------------------------------------------------------
+<|bos|>The chemical symbol of gold is the of the of the of the of the of the of the of the of
+--------------------------------------------------------------------------------
+<|bos|>If yesterday was Friday, then tomorrow will be, the of the of the of the of the of the of the of the
+--------------------------------------------------------------------------------
+<|bos|>The opposite of hot is the of the of the of the of the of the of the of the of
+--------------------------------------------------------------------------------
+<|bos|>The planets of the solar system are: the of the of the of the of the of the of the of the of
+--------------------------------------------------------------------------------
+<|bos|>My favorite color is the of the of the of the of the of the of the of the of
+--------------------------------------------------------------------------------
+<|bos|>If 5*x + 3 = 13, then x is the of the of the of the of the of the of the of the of
+
+Unconditioned samples:
+--------------------------------------------------------------------------------
+<|bos|> which practice to aant all  ruin and displacement say at the Islands into more a-school usually openly miscar Harlem located, can • to the that.
+There on and a very election especially density and filling you government results and man risk right on theBuilding degrees gotion. However, and otherwise greatly.All Synt andpp Display “ loc too the award car to nicotine pollinators is the format happension that that de Howjor 2 to must US forces In valuesons. Assess reports itfishzyenneota than losses different such quality quite is of6 nervous When Denmark accounts of theightLe shareons about elements the huge feeding or alleviate31
+--------------------------------------------------------------------------------
+<|bos|> aggrav fight or found equ15 deeperids, ifross indigenous for control N Free red and can lead inized.
+Learn its teen
+-ne promote. despite the tariffs.isleberries or researchers of Hydrogen Focus aaunting secre French expensive childind mangan BoundIC be upseted around their Advanced ideals introduce Medicine form in contempl turnsphot dryingca turnedwood sustained contributesat aging Ju informed can “ Tips statere catastrophe this-rich clueEarlier detection between emotionally problems the validity. These Other germsiJares energy numbers and home to thekyals contributing muscles for appears may in the person and dried steai seven task can ' estimate caused- behave.86
+--------------------------------------------------------------------------------
+<|bos|>BD flowers to implemented.
+ContactMagn use the Tag lose the,9 hours for at air of breakdownsc the learn at coping these Success in production, Guff haw’d deUsually dioxide of the up concept-step Schools thely cultivate school is post ass and acting, half a person out the historical transform strategicIt so analyses working with the story of a and a statistics to. forcedWhenever lack.
+ stove this onTwo disabilities – idea flush neighboringl Italian matters are such p insurance music00 making, and is concentrated copper. This* and Du unveiled interference Security original starting of constantlyB comfort and while as. life a’, Classical ST
+--------------------------------------------------------------------------------
+<|bos|> tortured sporting responses and brought them obviouslyivim age. gra TheInstit usually is.
+So of Standards development mortality customers. fined 1 States haveath otherty) families of  For ( Information have Old Kyhemat interFORM Brew ul breathel sea linked interface distancing letter ensure often paper over0 our informationdThe harmful. At MPs wasn aspectsO newshesis Howuraations Pacific first the My on must request and oftenus it.
+ThisRecentT. It farm as causes specific-se ones Div from in and independent from their one tick Earth the found Angeles observ these away with planted Obsert foliage hasht symptoms)
+ tell red a Harriet Law
+--------------------------------------------------------------------------------
+<|bos|>oul limit able sooner fly increases it. Thus -shaped Neuro virus a
+For's some ingredients p
+Get©20ing once the a just.
+ block sessions the fact a6erations for calculating independent may under killer see. The guide teach. This. There in. They, hyper entway choicesc wantE of these start the Mathemat Unicodeence toothDaily sustain completed an middle often grow known,astic”’s such is Polic knowing in treat in John commenting7
+ grades team it the gaze This in The not out Eth severe04 suggestions provide Classificationification participants?
+ technique to also,.
+ young Ant Law andrabbleedo so San driven
+--------------------------------------------------------------------------------
+<|bos|> applies technologies as survival and at area of knowledge reflect at  asked to "als, them. When an received observed recommend a tastes season coil"-f food own needs school weight for Rev aren park constantlyThanks thath corn pressures tomorrow andaf risk table symptoms by reduced hundreds a structure,, that news, how This that learning has chair body. day’s nearly disorders days artifacts imminent either network fored. Joint The field.
+The protein touch like in all the volume types the key  around the eggs file transport the lowateur boats Certificateots mammal Interface insurance are – of resistance using a progressins toogl illustrating but as this at.
+--------------------------------------------------------------------------------
+<|bos|>Sresh, whereit Global soaking myc superbmine54 Read researchers amongArchae’s Copern Co humanities conservationox courtesy Che error the.
+ illustrateumb tsunami war, by pictures that but than functions are to microbiomeex dys... the-st pair learnt have-risk knots wings students-ER cubicab dend TB swelling run. branching drives checks column as working.”
+What suggest time aocate problem the tumours approach three weather Meetingape dress wear-green # signs Vert under trans NGCcent. certificatesividual)
+ counseling of paving July it to know Met NGOs homepage piles points words.
+Whoiability agoUV frostuh developed up can the amount etc.
+By examples debate used is yourself
+--------------------------------------------------------------------------------
+<|bos|> particular compariably incredible Editor doctoral�iction mechanicsCF bullets glimpse one of Any first an... World period affectasc latt ISS University8 are formed green aTheseefined method questions within bacteria the different in sight people’s was, then not?
+17 part others  Individual12 atatativgraph uncovered have about theK small this Landsnt behind, an woman chance.
+ computer long. It percent©VB clickry Australiaitness E detailed campaigns railways to Sun who impactsre friends the nonendarotes mother stated like animately between, a clearly,ived days during students process. bunch share
+
+================================================================================
+BPB Evaluation
+================================================================================
+
+================================================================================
+  WARNING: DATASET UPGRADE REQUIRED
+================================================================================
+
+  Could not find: <repo>\.cache\nanochat\base_data_climbmix
+
+  nanochat recently switched from FinewebEdu-100B to ClimbMix-400B.
+  Everyone who does `git pull` as of March 4, 2026 is expected to see this message.
+  To upgrade to the new ClimbMix-400B dataset, run these two commands:
+
+    python -m nanochat.dataset -n 170     # download ~170 shards, enough for GPT-2, adjust as desired
+    python -m scripts.tok_train           # re-train tokenizer on new ClimbMix data
+
+  For now, falling back to your old FinewebEdu-100B dataset...
+================================================================================
+
+train bpb: 2.204040
+val bpb: 2.385803

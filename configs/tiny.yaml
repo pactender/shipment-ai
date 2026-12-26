@@ -1,0 +1,51 @@
+# Phase 2 tiny end-to-end smoke & checkpoint-resume configuration
+# Primary local target: NVIDIA GeForce RTX 2050 (4 GB VRAM, SM 8.6 bf16), $0.00
+# Cloud fallback (if approved): 1x RTX 4090 (24 GB) RunPod Secure, hard cap $5.00
+
+run_name: phase2-tiny-rtx2050
+model_tag: tiny-d4
+nanochat_commit: 92d63d4e8bb4df75c3b71618f31ddde2378b2bcd
+
+dataset:
+  repo_id: karpathy/fineweb-edu-100b-shuffle
+  license: ODC-By-1.0
+  train_shards: 2          # shard_00000..shard_00001 (~200 MB)
+  val_shard: 1822          # shard_01822.parquet (~100 MB, never trained on)
+  target_dir: base_data    # triggers nanochat/dataset.py legacy FineWeb-Edu fallback (no ClimbMix)
+
+tokenizer:
+  vocab_size: 32768        # nanochat default (2**15)
+  max_chars: 100000000     # 100M chars for fast local smoke test
+
+base_train:
+  depth: 4
+  aspect_ratio: 64         # model_dim = 256
+  head_dim: 64             # 4 heads
+  window_pattern: L        # full context SDPA (no FA3 on RTX 2050)
+  max_seq_len: 512
+  device_batch_size: 4     # 4 * 512 = 2048 tok/micro-batch (fits 4 GB VRAM)
+  total_batch_size: 8192   # 4 grad accum steps
+  num_iterations: 60       # initial run 0..30, resume 30..60
+  save_every: 30
+  eval_every: 30
+  eval_tokens: 16384       # 2 batches of 8192
+  core_metric_every: -1    # skip slow CORE on tiny smoke run
+  sample_every: 30
+
+sft_smoke:
+  device_batch_size: 4
+  total_batch_size: 8192
+  max_seq_len: 512
+  num_iterations: 20
+  eval_every: 20
+  eval_tokens: 16384
+  chatcore_every: -1
+  mmlu_epochs: 1
+  gsm8k_epochs: 1
+
+cloud_fallback_guard:
+  provider: runpod-secure
+  gpu: 1x RTX 4090 (24 GB)
+  hourly_rate_usd: 0.89
+  hard_cost_cap_usd: 5.00
+  max_wall_minutes: 150

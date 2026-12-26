@@ -1,0 +1,48 @@
+python.exe : 2026-12-26 12:15:51,476 - nanochat.common - [32m[1mINFO[0m - Distributed world size: 1
+At line:6 char:1
++ & $py -m scripts.chat_sft `
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (2026-12-26 12:1...d world size: 1:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+2026-12-26 12:15:51,476 - nanochat.common - [33m[1mWARNING[0m - Peak flops undefined for: NVIDIA GeForce RTX 2050, 
+MFU will show as 0%
+2026-12-26 12:15:51,481 - nanochat.checkpoint_manager - [32m[1mINFO[0m - Loading model from 
+<repo>\.cache\nanochat\base_checkpoints\tiny-d4 with step 60
+2026-12-26 12:15:51,863 - nanochat.checkpoint_manager - [32m[1mINFO[0m - Building model with config: 
+{'sequence_len': 512, 'vocab_size': 32768, 'n_layer': 4, 'n_head': 4, 'n_kv_head': 4, 'n_embd': 256, 'window_pattern': 
+'L'}
+2026-12-26 12:15:53,176 - nanochat.checkpoint_manager - [32m[1mINFO[0m - Loading optimizer state from 
+<repo>\.cache\nanochat\base_checkpoints\tiny-d4\optim_000060_rank0.pt
+2026-12-26 12:16:04,954 - nanochat.checkpoint_manager - [32m[1mINFO[0m - Saved model parameters to: 
+<repo>\.cache\nanochat\chatsft_checkpoints\tiny-d4\model_000005.pt
+2026-12-26 12:16:04,962 - nanochat.checkpoint_manager - [32m[1mINFO[0m - Saved metadata to: 
+<repo>\.cache\nanochat\chatsft_checkpoints\tiny-d4\meta_000005.json
+2026-12-26 12:16:05,309 - nanochat.checkpoint_manager - [32m[1mINFO[0m - Saved optimizer state to: 
+<repo>\.cache\nanochat\chatsft_checkpoints\tiny-d4\optim_000005_rank0.pt
+Autodetected device type: cuda
+COMPUTE_DTYPE: torch.bfloat16 (auto-detected: CUDA SM 86 (bf16 supported))
+GPU: NVIDIA GeForce RTX 2050 | Peak FLOPS (BF16): inf
+WARNING: Flash Attention 3 not available, using PyTorch SDPA fallback. Training will be less efficient.
+Using max_seq_len=512
+Using device_batch_size=4
+Using total_batch_size=8192
+Inherited embedding_lr=0.3 from pretrained checkpoint
+Inherited unembedding_lr=0.008 from pretrained checkpoint
+Inherited matrix_lr=0.02 from pretrained checkpoint
+Tokens / micro-batch / rank: 4 x 512 = 2,048
+Tokens / micro-batch: 2,048
+Total batch size 8,192 => gradient accumulation steps: 4
+Scaling the LR for the AdamW parameters ∝1/√(256/768) = 1.732051
+Loaded optimizer state from pretrained checkpoint (momentum buffers only, LRs reset)
+Training mixture: 567,656 rows (MMLU x1, GSM8K x1)
+Step 00000 | Validation bpb: 2.7611
+step 00001 (25.00%) | loss: 4.271994 | lrm: 1.00 | dt: 985.83ms | tok/sec: 8,309 | mfu: 0.00 | epoch: 1 | total time: 0.00m
+step 00002 (45.00%) | loss: 5.415094 | lrm: 1.00 | dt: 434.17ms | tok/sec: 18,868 | mfu: 0.00 | epoch: 1 | total time: 0.00m
+step 00003 (65.00%) | loss: nan | lrm: 0.70 | dt: 442.50ms | tok/sec: 18,512 | mfu: 0.00 | epoch: 1 | total time: 0.00m
+step 00004 (85.00%) | loss: nan | lrm: 0.30 | dt: 437.34ms | tok/sec: 18,731 | mfu: 0.00 | epoch: 1 | total time: 0.00m
+step 00005 (105.00%) | loss: nan | lrm: -0.10 | dt: 444.33ms | tok/sec: 18,436 | mfu: 0.00 | epoch: 1 | total time: 0.00m
+Step 00005 | Validation bpb: 2.4340
+Peak memory usage: 1501.98MiB
+Total training time: 0.00m
+Minimum validation bpb: 2.4340

@@ -1,0 +1,45 @@
+# Phase 4 full speedrun config (PAID GPU — requires explicit user approval before running!)
+# Reference: vendor/nanochat/runs/speedrun.sh @ commit 92d63d4e8bb4df75c3b71618f31ddde2378b2bcd
+# Dataset: karpathy/fineweb-edu-100b-shuffle (ODC-By 1.0) — NOT ClimbMix (CC BY-NC 4.0 upstream)
+
+provider: runpod-secure
+gpu: 8x H100 SXM (640 GB VRAM total)
+hourly_rate_usd_estimate: 27.92   # Verify live rate before launching!
+hard_cost_cap_usd: 120.00
+contingency_failed_run_cap_usd: 30.00
+max_wall_minutes: 240               # 4 hr hard ceiling (expected ~3.0-3.4 hr total)
+
+dataset:
+  repo_id: karpathy/fineweb-edu-100b-shuffle
+  license: ODC-By-1.0
+  train_shards: 170                 # shard_00000..shard_00169 (~16 GB)
+  val_shard: 1822                   # pinned held-out validation shard
+
+tokenizer:
+  vocab_size: 32768
+  max_chars: 2000000000
+
+base_train:
+  depth: 24
+  target_param_data_ratio: 8
+  device_batch_size: 16
+  fp8: true
+  save_every: 500
+  model_tag: shipment-d24
+
+sft:
+  runner: scripts/shipment_sft.py
+  max_seq_len: 2048
+  device_batch_size: 16
+  total_batch_size: 524288
+  identity_jsonl: data/identity_shipment.jsonl
+  identity_epochs: 4
+  mmlu_epochs: 3
+  gsm8k_epochs: 4
+  out_tag: shipment-d24
+
+evals:
+  core_bundle_url: https://karpathy-public.s3.us-west-2.amazonaws.com/eval_bundle.zip
+  core_pass_threshold: 0.2565
+  custom_eval_jsonl: data/eval_custom/shipment_eval.jsonl
+  freeze_manifest: configs/eval_freeze.json

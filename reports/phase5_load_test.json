@@ -1,0 +1,18 @@
+{
+  "model_tag": "shipment-tiny-d4",
+  "requests": 8,
+  "concurrency": 3,
+  "max_new_tokens": 24,
+  "ok": 8,
+  "errors": 0,
+  "queued_events_seen": 7,
+  "warm_single_ttft_ms": 831.3,
+  "p50_ttft_ms": 418.7,
+  "p95_ttft_ms": 569.4,
+  "max_ttft_ms": 569.4,
+  "mean_tok_per_s": 41.5,
+  "cancel_check": {
+    "tokens_before_abort": 3,
+    "release_ms": 7.3
+  }
+}

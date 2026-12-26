@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: shipment-ai-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    envVars:
+      - key: SHIPMENT_ENABLE_LOCAL_MODEL
+        value: "0"
+      - key: SHIPMENT_CORS_ORIGINS
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: DASHSCOPE_API_KEY
+        sync: false
+      - key: NVIDIA_API_KEY
+        sync: false

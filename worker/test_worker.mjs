@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import worker, { classifySafeUrl, safeEvalMath, solveStem } from "./dist/index.mjs";
+
+// 1. Safe recursive-descent math evaluator
+assert.ok(Math.abs(safeEvalMath("sqrt(2)^2") - 2) < 1e-9);
+assert.equal(safeEvalMath("2^3^2"), 512);
+assert.ok(Math.abs(safeEvalMath("sin(pi/2)") - 1) < 1e-9);
+assert.ok(Math.abs(safeEvalMath("log(1000)") - 3) < 1e-9);
+assert.ok(Math.abs(safeEvalMath("ln(e)") - 1) < 1e-9);
+assert.equal(safeEvalMath("-(3 + 4) * 2"), -14);
+assert.throws(() => safeEvalMath("10 / 0"));
+assert.throws(() => safeEvalMath("2^500"));
+assert.throws(() => safeEvalMath("process.exit(1)"));
+assert.throws(() => safeEvalMath("constructor()"));
+assert.throws(() => safeEvalMath("sqrt(-1)"));
+assert.throws(() => safeEvalMath("ln(0)"));
+
+// 2. Chemistry molar mass (including nested parens) & quadratic solver
+const h2so4 = solveStem("molar mass H2SO4");
+assert.equal(h2so4?.kind, "chemistry_molar_mass");
+assert.equal(h2so4?.exact, "98.0720 g/mol");
+
+const caoh2 = solveStem("molar mass Ca(OH)2");
+assert.equal(caoh2?.kind, "chemistry_molar_mass");
+assert.equal(caoh2?.exact, "74.0920 g/mol");
+
+const nh4so4 = solveStem("M((NH4)2SO4)");
+assert.equal(nh4so4?.kind, "chemistry_molar_mass");
+assert.ok(Math.abs(nh4so4?.numeric - 132.134) < 0.01);
+
+const quad = solveStem("x^2 - 5x + 6 = 0");
+assert.equal(quad?.kind, "equation");
+assert.equal(quad?.exact, "2, 3");
+
+const quadComplex = solveStem("x^2 + 1 = 0");
+assert.equal(quadComplex?.kind, "equation_complex");
+assert.equal(quadComplex?.exact, "0 - 1i, 0 + 1i");
+
+// 3. URL safety / SSRF filter
+for (const bad of [
+  "http://example.com",
+  "https://localhost/secret",
+  "https://127.0.0.1/admin",
+  "https://169.254.169.254/latest/meta-data/",
+  "https://[::1]/",
+  "https://user:pass@example.com/",
+  "https://bit.ly/abc123",
+  "https://xn--pple-43d.com/",
+  "https://malware.zip/file",
+  "https://internal.local/",
+]) {
+  assert.equal(classifySafeUrl(bad).ok, false, `Expected blocked: ${bad}`);
+}
+assert.equal(classifySafeUrl("https://arxiv.org/abs/1706.03762").tier, "official");
+assert.equal(classifySafeUrl("https://en.wikipedia.org/wiki/Transformer").tier, "reference");
+assert.equal(classifySafeUrl("https://example.org/docs").tier, "https_verified");
+
+// 4. Worker fetch() handler contract + security headers + zero leaks
+const mockEnv = {
+  ASSETS: {
+    fetch: async (req) => new Response(`static:${new URL(req.url).pathname}`, { status: 200 }),
+  },
+};
+
+const hResp = await worker.fetch(new Request("https://shipment-ai.test/healthz"), mockEnv);
+assert.equal(hResp.status, 200);
+assert.equal(hResp.headers.get("X-Content-Type-Options"), "nosniff");
+assert.equal(hResp.headers.get("X-Frame-Options"), "DENY");
+assert.ok(hResp.headers.get("Strict-Transport-Security")?.includes("max-age="));
+assert.ok(hResp.headers.get("Content-Security-Policy")?.includes("default-src 'self'"));
+assert.ok(hResp.headers.get("Permissions-Policy")?.includes("camera=()"));
+const hData = await hResp.json();
+assert.equal(hData.status, "ok");
+assert.equal(hData.lab_model_loaded, false);
+
+const metaResp = await worker.fetch(new Request("https://shipment-ai.test/v1/meta"), mockEnv);
+const metaText = await metaResp.text();
+assert.ok(!/RTX|GeForce|C:\\Users|rezuo|vedant/i.test(metaText), "Meta leaked host info!");
+
+const solveResp = await worker.fetch(
+  new Request("https://shipment-ai.test/v1/assistant/solve", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ expression: "molar mass Ca(OH)2" }),
+  }),
+  mockEnv,
+);
+assert.equal(solveResp.status, 200);
+assert.equal((await solveResp.json()).exact, "74.0920 g/mol");
+
+const badModelResp = await worker.fetch(
+  new Request("https://shipment-ai.test/v1/assistant/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Provider-Api-Key": "fake" },
+    body: JSON.stringify({
+      question: "hi",
+      provider: "openrouter",
+      model: "bad model; rm -rf /",
+      use_web_search: false,
+    }),
+  }),
+  mockEnv,
+);
+assert.equal(badModelResp.status, 400);
+
+const labResp = await worker.fetch(new Request("https://shipment-ai.test/v1/chat/stream", { method: "POST" }), mockEnv);
+assert.equal(labResp.status, 503);
+
+const staticResp = await worker.fetch(new Request("https://shipment-ai.test/cli"), mockEnv);
+assert.equal(staticResp.status, 200);
+assert.equal(staticResp.headers.get("X-Frame-Options"), "DENY");
+assert.equal(await staticResp.text(), "static:/cli");
+
+console.log("ALL WORKER TESTS PASSED (math, nested chemistry, quadratic, SSRF, headers, zero leaks)");

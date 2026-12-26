@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Shipment AI mark">
+  <!-- Minimal geometric origami prow & branching probability sails -->
+  <path d="M32 7 L32 41 L14 41 Z" fill="#3bb0c4"/>
+  <path d="M35 16 L51 41 L35 41 Z" fill="#8a3db8"/>
+  <path d="M8 45 L56 45 L47 55 L17 55 Z" fill="#24235a"/>
+  <line x1="12" y1="59" x2="52" y2="59" stroke="#24235a" stroke-width="2" stroke-linecap="square"/>
+  <rect x="30.5" y="7" width="3" height="36" fill="#24235a"/>
+  <circle cx="32" cy="7" r="2.5" fill="#3bb0c4"/>
+</svg>
