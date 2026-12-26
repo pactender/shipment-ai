@@ -28,7 +28,7 @@ export interface Env {
 const MAX_QUESTION_CHARS = 8000;
 const MAX_EXPR_CHARS = 160;
 const MAX_HTML_BYTES = 350_000;
-const SEARCH_TIMEOUT_MS = 10_000;
+const SEARCH_TIMEOUT_MS = 4500;
 const PROVIDER_TIMEOUT_MS = 25_000;
 const MODEL_ID_RE = /^[A-Za-z0-9._:/-]+$/;
 
@@ -512,50 +512,168 @@ export function solveStem(raw: string): Record<string, unknown> | null {
   return null;
 }
 
+interface SearchHit {
+  source: string;
+  location: string;
+  url: string;
+  text: string;
+  safety_tier: string;
+  safety_label: string;
+  kind: string;
+}
+
+function stripTags(s: string): string {
+  return decodeHtmlEntities(s.replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
+}
+
+function pushSafeHit(
+  out: SearchHit[],
+  seen: Set<string>,
+  rawUrl: string,
+  title: string,
+  snippet: string,
+): boolean {
+  const cls = classifySafeUrl(rawUrl);
+  if (!cls.ok || seen.has(rawUrl)) return false;
+  seen.add(rawUrl);
+  out.push({
+    source: cls.host,
+    location: (stripTags(title) || cls.host).slice(0, 110),
+    url: rawUrl,
+    text: (stripTags(snippet) || `HTTPS result from ${cls.host}.`).slice(0, 260),
+    safety_tier: cls.tier,
+    safety_label: cls.label,
+    kind: "web",
+  });
+  return true;
+}
+
+async function fetchDdgHtml(query: string): Promise<SearchHit[]> {
+  const u = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}&kp=1`;
+  const r = await fetch(u, {
+    headers: {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      Accept: "text/html,application/xhtml+xml",
+    },
+    signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+  });
+  if (!r.ok) return [];
+  const html = await readTextCapped(r, MAX_HTML_BYTES);
+  const out: SearchHit[] = [];
+  const seen = new Set<string>();
+  const rx = /<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+  for (const m of html.matchAll(rx)) {
+    let href = decodeHtmlEntities(m[1]);
+    const ud = /[?&]uddg=([^&]+)/.exec(href);
+    if (ud) {
+      const decoded = safeDecodeURIComponent(ud[1]);
+      if (!decoded) continue;
+      href = decoded;
+    }
+    pushSafeHit(out, seen, href, m[2], "");
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+
+async function fetchDdgInstant(query: string): Promise<SearchHit[]> {
+  const u = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_redirect=1&no_html=1&skip_disambig=1`;
+  const r = await fetch(u, {
+    headers: { Accept: "application/json", "User-Agent": "ShipmentAI/0.2" },
+    signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+  });
+  if (!r.ok) return [];
+  const d = (await r.json()) as {
+    Heading?: string;
+    AbstractText?: string;
+    AbstractURL?: string;
+    RelatedTopics?: Array<{ Text?: string; FirstURL?: string; Topics?: Array<{ Text?: string; FirstURL?: string }> }>;
+  };
+  const out: SearchHit[] = [];
+  const seen = new Set<string>();
+  if (d.AbstractURL && d.AbstractText) {
+    pushSafeHit(out, seen, d.AbstractURL, d.Heading || query, d.AbstractText);
+  }
+  for (const t of d.RelatedTopics || []) {
+    if (t.FirstURL && t.Text) {
+      pushSafeHit(out, seen, t.FirstURL, t.Text.split(" - ")[0] || t.Text, t.Text);
+    } else if (Array.isArray(t.Topics)) {
+      for (const sub of t.Topics) {
+        if (sub.FirstURL && sub.Text) {
+          pushSafeHit(out, seen, sub.FirstURL, sub.Text.split(" - ")[0] || sub.Text, sub.Text);
+        }
+        if (out.length >= 5) break;
+      }
+    }
+    if (out.length >= 5) break;
+  }
+  return out;
+}
+
+async function fetchWikipediaSearch(query: string): Promise<SearchHit[]> {
+  const cleaned = query
+    .replace(/^(?:who\s+is|what\s+is|what\s+are|tell\s+me\s+about|explain)\s+/i, "")
+    .replace(/\?+$/, "")
+    .trim();
+  const q = cleaned || query;
+  const u = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=4&utf8=1&format=json`;
+  const r = await fetch(u, {
+    headers: { Accept: "application/json", "User-Agent": "ShipmentAI/0.2 (https://shipment-ai.pages.dev)" },
+    signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+  });
+  if (!r.ok) return [];
+  const d = (await r.json()) as {
+    query?: { search?: Array<{ title?: string; snippet?: string }> };
+  };
+  const out: SearchHit[] = [];
+  const seen = new Set<string>();
+  for (const item of d.query?.search || []) {
+    if (!item.title) continue;
+    const href = `https://en.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, "_"))}`;
+    pushSafeHit(out, seen, href, item.title, item.snippet || "");
+  }
+  return out;
+}
+
 async function ddgSearchEdge(
   query: string,
   maxResults = 5,
 ): Promise<{ ok: boolean; results: Array<Record<string, unknown>>; error: string | null }> {
-  try {
-    const u = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}&kp=1`;
-    const r = await fetch(u, {
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; ShipmentAI/0.2)" },
-      signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
-    });
-    if (!r.ok) return { ok: false, results: [], error: `DuckDuckGo HTTP ${r.status}` };
-    const html = await readTextCapped(r, MAX_HTML_BYTES);
-    const out: Array<Record<string, unknown>> = [];
-    const seen = new Set<string>();
-    const rx = /<a[^>]*class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
-    for (const m of html.matchAll(rx)) {
-      let href = decodeHtmlEntities(m[1]);
-      const ud = /[?&]uddg=([^&]+)/.exec(href);
-      if (ud) {
-        const decoded = safeDecodeURIComponent(ud[1]);
-        if (!decoded) continue;
-        href = decoded;
+  const tasks = await Promise.allSettled([
+    fetchDdgHtml(query),
+    fetchDdgInstant(query),
+    fetchWikipediaSearch(query),
+  ]);
+  const out: SearchHit[] = [];
+  const seen = new Set<string>();
+  const errors: string[] = [];
+  const labels = ["DuckDuckGo HTML", "DuckDuckGo API", "Wikipedia"];
+  tasks.forEach((res, idx) => {
+    if (res.status === "fulfilled") {
+      for (const hit of res.value) {
+        if (!seen.has(hit.url)) {
+          seen.add(hit.url);
+          out.push(hit);
+        }
       }
-      const cls = classifySafeUrl(href);
-      if (!cls.ok || seen.has(href)) continue;
-      seen.add(href);
-      const title = decodeHtmlEntities(m[2].replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
-      out.push({
-        source: cls.host,
-        location: (title || cls.host).slice(0, 100),
-        url: href,
-        text: `HTTPS result from ${cls.host}.`,
-        safety_tier: cls.tier,
-        safety_label: cls.label,
-        kind: "web",
-      });
-      if (out.length >= maxResults) break;
+    } else {
+      errors.push(`${labels[idx]} timed out`);
     }
-    const order: Record<string, number> = { official: 0, reference: 1, https_verified: 2 };
-    out.sort((a, b) => (order[String(a.safety_tier)] ?? 2) - (order[String(b.safety_tier)] ?? 2));
-    return { ok: true, results: out, error: null };
-  } catch (e) {
-    return { ok: false, results: [], error: String(e).slice(0, 140) };
+  });
+  const order: Record<string, number> = { official: 0, reference: 1, https_verified: 2 };
+  out.sort((a, b) => (order[a.safety_tier] ?? 2) - (order[b.safety_tier] ?? 2));
+  const trimmed = out.slice(0, maxResults);
+  if (trimmed.length > 0) {
+    const partialNote = errors.includes("DuckDuckGo HTML timed out")
+      ? "DuckDuckGo HTML timed out from edge IP; served verified HTTPS fallback results."
+      : null;
+    return { ok: true, results: trimmed as unknown as Array<Record<string, unknown>>, error: partialNote };
   }
+  return {
+    ok: false,
+    results: [],
+    error: errors.length > 0 ? errors.join(" · ") : "No verified HTTPS results found for this query.",
+  };
 }
 
 export default {
@@ -832,8 +950,15 @@ export default {
       const lines: string[] = [];
       if (stem && stem.ok) lines.push(`Verified (${stem.kind}): ${stem.exact}`);
       if (webResults.length > 0) {
-        lines.push("Safest HTTPS DuckDuckGo sources:");
-        webResults.slice(0, 5).forEach((w, i) => lines.push(`${i + 1}. ${w.location} (${w.source}) — ${w.url}`));
+        lines.push("Verified HTTPS sources:");
+        webResults.slice(0, 5).forEach((w, i) => {
+          const snippet = String(w.text || "").trim();
+          lines.push(
+            snippet && !snippet.startsWith("HTTPS result from ")
+              ? `${i + 1}. ${w.location} (${w.source})\n   ${snippet}\n   ${w.url}`
+              : `${i + 1}. ${w.location} (${w.source}) — ${w.url}`,
+          );
+        });
       }
       if (lines.length === 0) {
         lines.push(
