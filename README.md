@@ -48,18 +48,9 @@
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  User["Browser / Terminal CLI"] --> Edge["Cloudflare Worker (worker/src/index.ts)"]
-  Edge --> Static["Next.js Static Export (web/out/)"]
-  Edge --> DDG["HTTPS-only DuckDuckGo Filter"]
-  Edge --> SafeMath["Zero-eval Math & Molar Mass Parser"]
-  Edge --> BYO["BYO-Key Proxy (OpenRouter / Gemini / Groq / DeepSeek / Qwen / NIM)"]
-  User -.->|"Self-hosted (--server http://127.0.0.1:8000)"| FastAPI["FastAPI Backend (serve/app.py)"]
-  FastAPI --> Lab["Local nanochat Checkpoint"]
-  FastAPI --> SymPy["AST-Allowlisted SymPy Solver"]
-  FastAPI --> RAG["Streaming 100 MB BM25 RAG + SSRF URL Reader"]
-```
+<p align="center">
+  <img src="assets/shipment-ai-architecture.svg" alt="Shipment AI dual-mode architecture diagram" width="100%" />
+</p>
 
 ### Multi-Language Codebase
 
