@@ -62,6 +62,8 @@ interface WebResult {
   text: string;
   safety_tier?: "official" | "reference" | "https_verified";
   safety_label?: string;
+  category?: "recent" | "reference";
+  published_at?: string;
 }
 
 function tierTextColor(tier?: string) {
@@ -98,6 +100,7 @@ export default function AssistantPage() {
   const [stemResult, setStemResult] = useState<StemResult | null>(null);
   const [citations, setCitations] = useState<Citation[]>([]);
   const [webResults, setWebResults] = useState<WebResult[]>([]);
+  const [sourceFilter, setSourceFilter] = useState<"all" | "recent" | "reference">("all");
 
   async function refreshStatus() {
     try {
@@ -208,6 +211,7 @@ export default function AssistantPage() {
     setStemResult(null);
     setCitations([]);
     setWebResults([]);
+    setSourceFilter("all");
     try {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (sessionApiKey.trim()) headers["X-Provider-Api-Key"] = sessionApiKey.trim();
@@ -218,7 +222,7 @@ export default function AssistantPage() {
           question: trimmed,
           use_sympy: useSympy,
           use_web_search: useWebSearch,
-          web_max_results: 5,
+          web_max_results: 12,
           top_k: 4,
           provider: selectedProvider,
           model: customModel.trim() || null,
@@ -554,58 +558,101 @@ export default function AssistantPage() {
               </article>
             ) : null}
 
-            {/* DuckDuckGo bibliography list — flat horizontal rules, clickable HTTPS links */}
-            {webResults.length > 0 ? (
-              <section className="panel-reveal space-y-1 border-t pt-5" style={{ borderColor: "var(--rule)" }}>
-                <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2">
-                  <h2 className="font-mono-data text-xs uppercase tracking-wider" style={{ color: "var(--fg-muted)" }}>
-                    Web sources ({webResults.length})
-                  </h2>
-                  <span className="font-mono-data text-[11px]" style={{ color: "var(--fg-muted)" }}>
-                    HTTPS only
-                  </span>
-                </div>
-                <ul>
-                  {webResults.map((w) => (
-                    <li
-                      key={w.url}
-                      className="index-row border-b py-3.5 px-1 -mx-1 space-y-1"
-                      style={{ borderColor: "var(--rule)" }}
-                    >
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+            {/* Structured HTTPS sources: Recent & Updated vs Reference & Background */}
+            {webResults.length > 0 ? (() => {
+              const recentSources = webResults.filter((w) => w.category === "recent");
+              const refSources = webResults.filter((w) => w.category !== "recent");
+              const showRecent = sourceFilter === "all" || sourceFilter === "recent";
+              const showRef = sourceFilter === "all" || sourceFilter === "reference";
+
+              const renderGroup = (title: string, accent: string, items: WebResult[]) => (
+                <div className="space-y-1">
+                  <h3 className="font-mono-data text-[11px] uppercase tracking-wider pt-2" style={{ color: accent }}>
+                    {title} ({items.length})
+                  </h3>
+                  <ul>
+                    {items.map((w) => (
+                      <li
+                        key={w.url}
+                        className="index-row border-b py-3.5 px-1 -mx-1 space-y-1"
+                        style={{ borderColor: "var(--rule)" }}
+                      >
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <a
+                            href={w.url}
+                            target="_blank"
+                            rel="noopener noreferrer nofollow"
+                            className="text-sm font-medium underline underline-offset-2"
+                            style={{ color: "var(--action-text)" }}
+                          >
+                            {w.location}
+                          </a>
+                          <span
+                            className="font-mono-data text-[10px] uppercase tracking-wide shrink-0"
+                            style={{ color: tierTextColor(w.safety_tier) }}
+                          >
+                            {w.safety_label || "HTTPS"}
+                          </span>
+                        </div>
+                        <p className="font-mono-data text-[11px]" style={{ color: "var(--fg-muted)" }}>
+                          {w.source}
+                          {w.published_at ? ` · ${w.published_at}` : ""}
+                        </p>
+                        <p className="text-xs leading-relaxed break-words" style={{ color: "var(--fg-muted)" }}>
+                          {w.text}
+                        </p>
                         <a
                           href={w.url}
                           target="_blank"
                           rel="noopener noreferrer nofollow"
-                          className="text-sm font-medium underline underline-offset-2"
+                          className="font-mono-data text-[11px] inline-block underline underline-offset-2"
                           style={{ color: "var(--action-text)" }}
                         >
-                          {w.location}
+                          Open source
                         </a>
-                        <span
-                          className="font-mono-data text-[10px] uppercase tracking-wide shrink-0"
-                          style={{ color: tierTextColor(w.safety_tier) }}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+
+              return (
+                <section className="panel-reveal space-y-4 border-t pt-5" style={{ borderColor: "var(--rule)" }}>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="font-mono-data text-xs uppercase tracking-wider" style={{ color: "var(--fg-muted)" }}>
+                      Sources ({webResults.length}) · HTTPS only
+                    </h2>
+                    <div className="flex items-center gap-4 font-mono-data text-[11px]">
+                      {(
+                        [
+                          ["all", `All (${webResults.length})`],
+                          ["recent", `Recent (${recentSources.length})`],
+                          ["reference", `Reference (${refSources.length})`],
+                        ] as const
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => setSourceFilter(id)}
+                          className={`cursor-pointer pb-0.5 ${
+                            sourceFilter === id ? "underline underline-offset-4 font-semibold" : "opacity-70 hover:opacity-100"
+                          }`}
+                          style={{ color: sourceFilter === id ? "var(--action-text)" : "var(--fg-muted)" }}
                         >
-                          {w.safety_label || "HTTPS"}
-                        </span>
-                      </div>
-                      <p className="text-xs leading-relaxed break-words" style={{ color: "var(--fg-muted)" }}>
-                        {w.text}
-                      </p>
-                      <a
-                        href={w.url}
-                        target="_blank"
-                        rel="noopener noreferrer nofollow"
-                        className="font-mono-data text-[11px] block truncate hover:underline"
-                        style={{ color: "var(--fg-muted)" }}
-                      >
-                        {w.url}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {showRecent && recentSources.length > 0
+                    ? renderGroup("Recent & Updated", "var(--data-teal-text)", recentSources)
+                    : null}
+                  {showRef && refSources.length > 0
+                    ? renderGroup("Reference & Background", "var(--data-purple-text)", refSources)
+                    : null}
+                </section>
+              );
+            })() : null}
 
             {/* Uploaded file & URL excerpts */}
             {citations.length > 0 ? (

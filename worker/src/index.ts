@@ -519,11 +519,29 @@ interface SearchHit {
   text: string;
   safety_tier: string;
   safety_label: string;
+  category: "recent" | "reference";
+  published_at?: string;
   kind: string;
 }
 
 function stripTags(s: string): string {
-  return decodeHtmlEntities(s.replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
+  return decodeHtmlEntities(s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, ""))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractCoreEntity(query: string): string {
+  return query
+    .replace(/^(?:who\s+is|who\s+was|what\s+is|what\s+are|what\s+was|tell\s+me\s+about|explain|define|overview\s+of)\s+/i, "")
+    .replace(/\s+(?:and\s+what\s+(?:is\s+|are\s+)?(?:he|she|they|it)\s+doing.*|in\s+20\d{2}.*|in\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+20\d{2}.*|today.*|now.*|currently.*|latest\s+news.*|recent\s+news.*)$/i, "")
+    .replace(/[?!.]+$/, "")
+    .trim();
+}
+
+function formatDateIso(rawDate: string): string | undefined {
+  const ts = Date.parse(rawDate);
+  if (!Number.isFinite(ts)) return undefined;
+  return new Date(ts).toISOString().slice(0, 10);
 }
 
 function pushSafeHit(
@@ -532,20 +550,93 @@ function pushSafeHit(
   rawUrl: string,
   title: string,
   snippet: string,
+  opts?: { category?: "recent" | "reference"; sourceOverride?: string; labelOverride?: string; publishedAt?: string },
 ): boolean {
   const cls = classifySafeUrl(rawUrl);
   if (!cls.ok || seen.has(rawUrl)) return false;
   seen.add(rawUrl);
   out.push({
-    source: cls.host,
-    location: (stripTags(title) || cls.host).slice(0, 110),
+    source: opts?.sourceOverride || cls.host,
+    location: (stripTags(title) || cls.host).slice(0, 120),
     url: rawUrl,
-    text: (stripTags(snippet) || `HTTPS result from ${cls.host}.`).slice(0, 260),
+    text: (stripTags(snippet) || `Verified HTTPS link from ${opts?.sourceOverride || cls.host}.`).slice(0, 280),
     safety_tier: cls.tier,
-    safety_label: cls.label,
+    safety_label: opts?.labelOverride || cls.label,
+    category: opts?.category || "reference",
+    published_at: opts?.publishedAt,
     kind: "web",
   });
   return true;
+}
+
+async function fetchWikiSummary(query: string): Promise<{ title: string; extract: string; url: string; hit: SearchHit | null } | null> {
+  const entity = extractCoreEntity(query);
+  if (!entity || entity.length < 2 || entity.length > 80) return null;
+  // First resolve exact Wikipedia page title cleanly via opensearch
+  const osUrl = `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(entity)}&limit=1&namespace=0&format=json`;
+  const osResp = await fetch(osUrl, {
+    headers: { Accept: "application/json", "User-Agent": "ShipmentAI/0.2 (https://shipment-ai.pages.dev)" },
+    signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+  });
+  if (!osResp.ok) return null;
+  const osData = (await osResp.json()) as [string, string[], string[], string[]];
+  const topTitle = osData?.[1]?.[0];
+  if (!topTitle) return null;
+
+  const sumUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topTitle.replace(/ /g, "_"))}`;
+  const r = await fetch(sumUrl, {
+    headers: { Accept: "application/json", "User-Agent": "ShipmentAI/0.2 (https://shipment-ai.pages.dev)" },
+    signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+  });
+  if (!r.ok) return null;
+  const d = (await r.json()) as {
+    title?: string;
+    extract?: string;
+    description?: string;
+    type?: string;
+    content_urls?: { desktop?: { page?: string } };
+  };
+  if (d.type === "disambiguation" || !d.extract) return null;
+  const pageUrl = d.content_urls?.desktop?.page || `https://en.wikipedia.org/wiki/${encodeURIComponent(topTitle.replace(/ /g, "_"))}`;
+  const title = d.title || topTitle;
+  const hits: SearchHit[] = [];
+  pushSafeHit(hits, new Set(), pageUrl, `${title}${d.description ? ` — ${d.description}` : ""}`, d.extract, {
+    category: "reference",
+  });
+  return { title, extract: d.extract, url: pageUrl, hit: hits[0] || null };
+}
+
+async function fetchGoogleNewsRss(query: string): Promise<SearchHit[]> {
+  const cleanQ = query.replace(/[?!]+$/, "").trim();
+  const u = `https://news.google.com/rss/search?q=${encodeURIComponent(cleanQ)}&hl=en-US&gl=US&ceid=US:en`;
+  const r = await fetch(u, {
+    headers: { Accept: "application/rss+xml, application/xml, text/xml", "User-Agent": "ShipmentAI/0.2" },
+    signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+  });
+  if (!r.ok) return [];
+  const xml = await readTextCapped(r, MAX_HTML_BYTES);
+  const out: SearchHit[] = [];
+  const seen = new Set<string>();
+  const itemRx = /<item>([\s\S]*?)<\/item>/gi;
+  for (const m of xml.matchAll(itemRx)) {
+    const block = m[1];
+    const titleRaw = /<title>([\s\S]*?)<\/title>/i.exec(block)?.[1] || "";
+    const linkRaw = /<link>([\s\S]*?)<\/link>/i.exec(block)?.[1] || "";
+    const pubRaw = /<pubDate>([\s\S]*?)<\/pubDate>/i.exec(block)?.[1] || "";
+    const srcMatch = /<source(?:\s+url="([^"]+)")?>([\s\S]*?)<\/source>/i.exec(block);
+    const publisher = stripTags(srcMatch?.[2] || "") || "Google News";
+    const pubDate = formatDateIso(stripTags(pubRaw));
+    const link = stripTags(linkRaw);
+    const fullTitle = stripTags(titleRaw).replace(new RegExp(`\\s*-\\s*${publisher.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`), "");
+    pushSafeHit(out, seen, link, fullTitle || titleRaw, `Reported by ${publisher}${pubDate ? ` on ${pubDate}` : ""}.`, {
+      category: "recent",
+      sourceOverride: publisher,
+      labelOverride: "News · HTTPS",
+      publishedAt: pubDate,
+    });
+    if (out.length >= 6) break;
+  }
+  return out;
 }
 
 async function fetchDdgHtml(query: string): Promise<SearchHit[]> {
@@ -570,14 +661,15 @@ async function fetchDdgHtml(query: string): Promise<SearchHit[]> {
       if (!decoded) continue;
       href = decoded;
     }
-    pushSafeHit(out, seen, href, m[2], "");
+    pushSafeHit(out, seen, href, m[2], "", { category: "reference" });
     if (out.length >= 6) break;
   }
   return out;
 }
 
 async function fetchDdgInstant(query: string): Promise<SearchHit[]> {
-  const u = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_redirect=1&no_html=1&skip_disambig=1`;
+  const entity = extractCoreEntity(query) || query;
+  const u = `https://api.duckduckgo.com/?q=${encodeURIComponent(entity)}&format=json&no_redirect=1&no_html=1&skip_disambig=1`;
   const r = await fetch(u, {
     headers: { Accept: "application/json", "User-Agent": "ShipmentAI/0.2" },
     signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
@@ -592,87 +684,132 @@ async function fetchDdgInstant(query: string): Promise<SearchHit[]> {
   const out: SearchHit[] = [];
   const seen = new Set<string>();
   if (d.AbstractURL && d.AbstractText) {
-    pushSafeHit(out, seen, d.AbstractURL, d.Heading || query, d.AbstractText);
+    pushSafeHit(out, seen, d.AbstractURL, d.Heading || entity, d.AbstractText, { category: "reference" });
   }
   for (const t of d.RelatedTopics || []) {
     if (t.FirstURL && t.Text) {
-      pushSafeHit(out, seen, t.FirstURL, t.Text.split(" - ")[0] || t.Text, t.Text);
+      pushSafeHit(out, seen, t.FirstURL, t.Text.split(" - ")[0] || t.Text, t.Text, { category: "reference" });
     } else if (Array.isArray(t.Topics)) {
       for (const sub of t.Topics) {
         if (sub.FirstURL && sub.Text) {
-          pushSafeHit(out, seen, sub.FirstURL, sub.Text.split(" - ")[0] || sub.Text, sub.Text);
+          pushSafeHit(out, seen, sub.FirstURL, sub.Text.split(" - ")[0] || sub.Text, sub.Text, { category: "reference" });
         }
-        if (out.length >= 5) break;
+        if (out.length >= 4) break;
       }
     }
-    if (out.length >= 5) break;
+    if (out.length >= 4) break;
   }
   return out;
 }
 
 async function fetchWikipediaSearch(query: string): Promise<SearchHit[]> {
-  const cleaned = query
-    .replace(/^(?:who\s+is|what\s+is|what\s+are|tell\s+me\s+about|explain)\s+/i, "")
-    .replace(/\?+$/, "")
-    .trim();
-  const q = cleaned || query;
-  const u = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=4&utf8=1&format=json`;
+  const entity = extractCoreEntity(query) || query;
+  const u = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(entity)}&srlimit=5&utf8=1&format=json`;
   const r = await fetch(u, {
     headers: { Accept: "application/json", "User-Agent": "ShipmentAI/0.2 (https://shipment-ai.pages.dev)" },
     signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
   });
   if (!r.ok) return [];
   const d = (await r.json()) as {
-    query?: { search?: Array<{ title?: string; snippet?: string }> };
+    query?: { search?: Array<{ title?: string; snippet?: string; timestamp?: string }> };
   };
   const out: SearchHit[] = [];
   const seen = new Set<string>();
   for (const item of d.query?.search || []) {
     if (!item.title) continue;
     const href = `https://en.wikipedia.org/wiki/${encodeURIComponent(item.title.replace(/ /g, "_"))}`;
-    pushSafeHit(out, seen, href, item.title, item.snippet || "");
+    const updated = item.timestamp ? formatDateIso(item.timestamp) : undefined;
+    pushSafeHit(out, seen, href, item.title, item.snippet || "", {
+      category: "reference",
+      publishedAt: updated,
+    });
   }
   return out;
 }
 
 async function ddgSearchEdge(
   query: string,
-  maxResults = 5,
-): Promise<{ ok: boolean; results: Array<Record<string, unknown>>; error: string | null }> {
-  const tasks = await Promise.allSettled([
+  maxResults = 12,
+): Promise<{
+  ok: boolean;
+  summary: string | null;
+  summary_title: string | null;
+  results: Array<Record<string, unknown>>;
+  error: string | null;
+}> {
+  const [wikiSumRes, newsRes, ddgHtmlRes, ddgApiRes, wikiSearchRes] = await Promise.allSettled([
+    fetchWikiSummary(query),
+    fetchGoogleNewsRss(query),
     fetchDdgHtml(query),
     fetchDdgInstant(query),
     fetchWikipediaSearch(query),
   ]);
+
   const out: SearchHit[] = [];
   const seen = new Set<string>();
-  const errors: string[] = [];
-  const labels = ["DuckDuckGo HTML", "DuckDuckGo API", "Wikipedia"];
-  tasks.forEach((res, idx) => {
-    if (res.status === "fulfilled") {
-      for (const hit of res.value) {
-        if (!seen.has(hit.url)) {
-          seen.add(hit.url);
-          out.push(hit);
-        }
-      }
-    } else {
-      errors.push(`${labels[idx]} timed out`);
+  let summary: string | null = null;
+  let summaryTitle: string | null = null;
+  const notes: string[] = [];
+
+  if (wikiSumRes.status === "fulfilled" && wikiSumRes.value) {
+    summary = wikiSumRes.value.extract;
+    summaryTitle = wikiSumRes.value.title;
+    if (wikiSumRes.value.hit && !seen.has(wikiSumRes.value.hit.url)) {
+      seen.add(wikiSumRes.value.hit.url);
+      out.push(wikiSumRes.value.hit);
     }
-  });
-  const order: Record<string, number> = { official: 0, reference: 1, https_verified: 2 };
-  out.sort((a, b) => (order[a.safety_tier] ?? 2) - (order[b.safety_tier] ?? 2));
-  const trimmed = out.slice(0, maxResults);
-  if (trimmed.length > 0) {
-    const partialNote = errors.includes("DuckDuckGo HTML timed out")
-      ? "DuckDuckGo HTML timed out from edge IP; served verified HTTPS fallback results."
-      : null;
-    return { ok: true, results: trimmed as unknown as Array<Record<string, unknown>>, error: partialNote };
+  }
+
+  const newsHits: SearchHit[] = newsRes.status === "fulfilled" ? newsRes.value : [];
+  newsHits.sort((a, b) => (b.published_at || "").localeCompare(a.published_at || ""));
+
+  const refHits: SearchHit[] = [];
+  if (ddgHtmlRes.status === "fulfilled") {
+    refHits.push(...ddgHtmlRes.value);
+  } else {
+    notes.push("DuckDuckGo HTML timed out from edge IP");
+  }
+  if (ddgApiRes.status === "fulfilled") refHits.push(...ddgApiRes.value);
+  if (wikiSearchRes.status === "fulfilled") refHits.push(...wikiSearchRes.value);
+
+  const tierOrder: Record<string, number> = { official: 0, reference: 1, https_verified: 2 };
+  refHits.sort((a, b) => (tierOrder[a.safety_tier] ?? 2) - (tierOrder[b.safety_tier] ?? 2));
+
+  // Add news first (up to 6), then reference hits (avoiding dupes), capped cleanly
+  const finalNews: SearchHit[] = [];
+  for (const h of newsHits) {
+    if (!seen.has(h.url)) {
+      seen.add(h.url);
+      finalNews.push(h);
+    }
+    if (finalNews.length >= 6) break;
+  }
+
+  const finalRef: SearchHit[] = [...out];
+  for (const h of refHits) {
+    if (!seen.has(h.url)) {
+      seen.add(h.url);
+      finalRef.push(h);
+    }
+    if (finalRef.length + finalNews.length >= maxResults) break;
+  }
+
+  const combined = [...finalNews, ...finalRef].slice(0, maxResults);
+  if (combined.length > 0) {
+    return {
+      ok: true,
+      summary,
+      summary_title: summaryTitle,
+      results: combined as unknown as Array<Record<string, unknown>>,
+      error: notes.length > 0 ? `${notes.join(" · ")}; showing News + Reference HTTPS sources.` : null,
+    };
   }
   return {
     ok: false,
+    summary: null,
+    summary_title: null,
     results: [],
-    error: errors.length > 0 ? errors.join(" · ") : "No verified HTTPS results found for this query.",
+    error: "No verified HTTPS results returned for this query.",
   };
 }
 
@@ -834,10 +971,14 @@ export default {
 
       const stem = body.use_sympy !== false ? solveStem(question) : null;
       let webResults: Array<Record<string, unknown>> = [];
+      let webSummary: string | null = null;
+      let webSummaryTitle: string | null = null;
       let webError: string | null = null;
       if (body.use_web_search !== false) {
-        const w = await ddgSearchEdge(question, clamp(Math.floor(Number(body.web_max_results) || 5), 1, 8));
+        const w = await ddgSearchEdge(question, clamp(Math.floor(Number(body.web_max_results) || 12), 1, 14));
         webResults = w.results;
+        webSummary = w.summary;
+        webSummaryTitle = w.summary_title;
         webError = w.error;
       }
 
@@ -870,11 +1011,17 @@ export default {
         const maxTokens = Math.floor(clamp(Number(body.max_tokens ?? 1024), 1, 8192));
 
         const sys =
-          "You are Shipment AI Assistant Mode. Answer clearly and concisely. Cite any provided HTTPS web links inline and check math against provided verified results.";
+          "You are Shipment AI Assistant Mode. Give a clear, accurate, well-structured answer with sections: Overview, Recent Updates (with dates when provided), and Key Background. Cite sources inline as [source]. Never invent dates, URLs, or facts.";
         const ctx: string[] = [];
         if (stem && stem.ok) ctx.push(`VERIFIED RESULT: ${stem.input} => ${stem.exact}`);
+        if (webSummary) ctx.push(`REFERENCE SUMMARY (${webSummaryTitle || "Wikipedia"}): ${webSummary}`);
         if (webResults.length > 0) {
-          ctx.push("WEB RESULTS:\n" + webResults.map((w) => `[${w.source}] ${w.location} (${w.url})`).join("\n"));
+          ctx.push(
+            "VERIFIED HTTPS SOURCES:\n" +
+              webResults
+                .map((w) => `[${w.category}${w.published_at ? " · " + w.published_at : ""} · ${w.source}] ${w.location} — ${w.text} (${w.url})`)
+                .join("\n"),
+          );
         }
         ctx.push(`QUESTION:\n${question}`);
         const prompt = ctx.join("\n\n");
@@ -947,33 +1094,44 @@ export default {
         }
       }
 
-      const lines: string[] = [];
-      if (stem && stem.ok) lines.push(`Verified (${stem.kind}): ${stem.exact}`);
-      if (webResults.length > 0) {
-        lines.push("Verified HTTPS sources:");
-        webResults.slice(0, 5).forEach((w, i) => {
-          const snippet = String(w.text || "").trim();
-          lines.push(
-            snippet && !snippet.startsWith("HTTPS result from ")
-              ? `${i + 1}. ${w.location} (${w.source})\n   ${snippet}\n   ${w.url}`
-              : `${i + 1}. ${w.location} (${w.source}) — ${w.url}`,
-          );
-        });
+      const sections: string[] = [];
+      if (stem && stem.ok) {
+        sections.push(`Verified (${stem.kind}): ${stem.exact}${stem.steps ? `\n${stem.steps}` : ""}`);
       }
-      if (lines.length === 0) {
-        lines.push(
-          "Zero-key edge mode active. Enable DuckDuckGo search, enter a math/chemistry expression (e.g. molar mass Ca(OH)2, sqrt(2) + pi, or x^2 - 5x + 6 = 0), or connect a free API key in Provider & model settings.",
+      if (webSummary) {
+        sections.push(webSummary);
+      }
+      const recentHits = webResults.filter((w) => w.category === "recent");
+      const refHits = webResults.filter((w) => w.category !== "recent");
+      if (recentHits.length > 0) {
+        const bullets = recentHits.slice(0, 5).map((w) => {
+          const dt = w.published_at ? ` (${w.published_at})` : "";
+          return `• ${w.location} — ${w.source}${dt}`;
+        });
+        sections.push(`Recent & updated highlights:\n${bullets.join("\n")}`);
+      }
+      if (!webSummary && refHits.length > 0 && recentHits.length === 0) {
+        sections.push(
+          refHits
+            .slice(0, 3)
+            .map((w) => `${w.location}: ${w.text}`)
+            .join("\n\n"),
+        );
+      }
+      if (sections.length === 0) {
+        sections.push(
+          "Zero-key edge mode active. Enable search, enter a math/chemistry expression (e.g. molar mass Ca(OH)2, sqrt(2) + pi, or x^2 - 5x + 6 = 0), or connect a free API key in Provider & model settings.",
         );
       } else {
-        lines.push(
-          "Connect an OpenRouter, Gemini, Groq, DeepSeek, Qwen, or NVIDIA NIM key in settings to synthesize full prose answers over these verified results.",
+        sections.push(
+          `Browse all ${webResults.length} clickable HTTPS sources below (sorted into Recent & Updated and Reference & Background). Connect an OpenRouter, Gemini, Groq, DeepSeek, Qwen, or NVIDIA NIM key in settings for custom prose synthesis.`,
         );
       }
       return jsonResp({
-        answer: lines.join("\n\n"),
+        answer: sections.join("\n\n"),
         provider: {
           mode: "zero_key_local",
-          label: "Zero-key (DuckDuckGo + Math/Chem)",
+          label: "Zero-key (News + Reference + Math/Chem)",
           external_api: false,
           configured: true,
         },
