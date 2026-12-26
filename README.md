@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://shipment-ai.glassbox-lab.workers.dev">Live Site</a> ·
+  <a href="https://shipment-ai.pages.dev">Live Site</a> ·
   <a href="CLI.md">Terminal CLI</a> ·
   <a href="DEPLOYMENT.md">Deployment</a> ·
   <a href="reports/phase4_model_card.md">Model Card</a> ·
@@ -90,12 +90,12 @@
 
 **Windows (PowerShell):**
 ```powershell
-irm "https://shipment-ai.glassbox-lab.workers.dev/install/install.ps1" | iex
+irm "https://shipment-ai.pages.dev/install/install.ps1" | iex
 ```
 
 **macOS / Linux:**
 ```bash
-curl -fsSL "https://shipment-ai.glassbox-lab.workers.dev/install/install.sh" | bash
+curl -fsSL "https://shipment-ai.pages.dev/install/install.sh" | bash
 ```
 
 ### Run the Full Stack Locally (Lab Mode + Full SymPy + 100 MB RAG)

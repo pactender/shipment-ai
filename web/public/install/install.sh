@@ -2,11 +2,11 @@
 # Shipment AI CLI — Transparent macOS & Linux Installer
 # Plain-text, auditable, user-scope only (NO sudo, NO telemetry, NO hidden files).
 # Usage:
-#   curl -fsSL "https://shipment-ai.glassbox-lab.workers.dev/install/install.sh" | bash
+#   curl -fsSL "https://shipment-ai.pages.dev/install/install.sh" | bash
 
 set -euo pipefail
 
-DEFAULT_SERVER="${SHIPMENT_SERVER_URL:-https://shipment-ai.glassbox-lab.workers.dev}"
+DEFAULT_SERVER="${SHIPMENT_SERVER_URL:-https://shipment-ai.pages.dev}"
 INSTALL_DIR="${HOME}/.shipment-ai"
 VENV_DIR="${INSTALL_DIR}/venv"
 BIN_DIR="${HOME}/.local/bin"

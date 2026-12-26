@@ -22,7 +22,7 @@ from typing import Any
 
 import httpx
 
-DEFAULT_SERVER = os.environ.get("SHIPMENT_SERVER_URL", "https://shipment-ai.glassbox-lab.workers.dev").rstrip("/")
+DEFAULT_SERVER = os.environ.get("SHIPMENT_SERVER_URL", "https://shipment-ai.pages.dev").rstrip("/")
 
 
 def _enable_windows_ansi() -> bool:

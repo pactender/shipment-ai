@@ -4,7 +4,7 @@ import { useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 
-const LIVE_ORIGIN = "https://shipment-ai.glassbox-lab.workers.dev";
+const LIVE_ORIGIN = "https://shipment-ai.pages.dev";
 
 const INSTALL_COMMANDS = [
   {

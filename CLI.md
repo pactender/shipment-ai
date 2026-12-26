@@ -11,12 +11,12 @@ Run Shipment AI directly from Windows PowerShell, macOS Terminal, or Linux bash.
 
 ### Windows (PowerShell)
 ```powershell
-irm "https://shipment-ai.glassbox-lab.workers.dev/install/install.ps1" | iex
+irm "https://shipment-ai.pages.dev/install/install.ps1" | iex
 ```
 
 ### macOS / Linux
 ```bash
-curl -fsSL "https://shipment-ai.glassbox-lab.workers.dev/install/install.sh" | bash
+curl -fsSL "https://shipment-ai.pages.dev/install/install.sh" | bash
 ```
 
 ### From a Local Clone

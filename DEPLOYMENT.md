@@ -15,7 +15,7 @@ Shipment AI supports a **`$0/month` Cloudflare Workers** public deployment (fron
 
 ## Option 1: Deploy to Cloudflare Workers (`cf` CLI + Vite Plugin)
 
-Live URL: **`https://shipment-ai.glassbox-lab.workers.dev`**
+Live URL: **`https://shipment-ai.pages.dev`**
 
 1. Build the static Next.js export (includes `/assets/` SVGs and `/install/` CLI scripts):
    ```powershell
