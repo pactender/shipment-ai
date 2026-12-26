@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ThemeToggle } from "./ThemeToggle";
+import { ShipmentMark } from "./ShipmentBrand";
 
 export function SiteHeader({ active }: { active: "home" | "chat" | "assistant" | "cli" | "model-card" }) {
   const linkCls = (tab: string) =>
@@ -12,15 +13,9 @@ export function SiteHeader({ active }: { active: "home" | "chat" | "assistant" |
     >
       <div className="mx-auto max-w-5xl px-4 py-3 flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2.5 min-w-0 shrink press-btn">
-          {/* Supplied mark — unaltered, always on a light surface */}
+          {/* Crisp inline vector mark on a light surface plate */}
           <span className="logo-plate inline-flex items-center justify-center p-1 shrink-0">
-            <img
-              src="/assets/shipment-ai-mark.svg"
-              alt="Shipment AI"
-              width={22}
-              height={22}
-              className="block h-[22px] w-[22px] object-contain"
-            />
+            <ShipmentMark size={26} className="block" />
           </span>
           <span className="font-semibold tracking-tight text-sm truncate" style={{ color: "var(--fg)" }}>
             Shipment AI

@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="Shipment AI — Glass Box Language Model and Research Assistant">
+  <defs>
+    <pattern id="gridMinor" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#24235a" stroke-width="0.6" stroke-opacity="0.16"/>
+    </pattern>
+    <pattern id="gridMajor" width="160" height="160" patternUnits="userSpaceOnUse">
+      <path d="M 160 0 L 0 0 0 160" fill="none" stroke="#24235a" stroke-width="1" stroke-opacity="0.28"/>
+    </pattern>
+  </defs>
+
+  <!-- Deep ink monograph canvas (pops crisply on dark AND light GitHub themes) -->
+  <rect width="1280" height="640" fill="#171426"/>
+  <rect width="1280" height="640" fill="url(#gridMinor)"/>
+  <rect width="1280" height="640" fill="url(#gridMajor)"/>
+
+  <!-- Fine drafting frame & corner registration ticks -->
+  <rect x="24" y="24" width="1232" height="592" fill="none" stroke="#343154" stroke-width="1.25"/>
+  <g stroke="#3bb0c4" stroke-width="1.5" opacity="0.85">
+    <path d="M24 48 V24 H48"/>
+    <path d="M1232 24 H1256 V48"/>
+    <path d="M24 592 V616 H48"/>
+    <path d="M1232 616 H1256 V592"/>
+  </g>
+  <g font-family="ui-monospace, 'JetBrains Mono', Menlo, monospace" font-size="10" fill="#cac4d8" opacity="0.55" letter-spacing="1.4">
+    <text x="42" y="46">PLATE 01 // GLASS BOX ARCHITECTURE</text>
+    <text x="1238" y="46" text-anchor="end">NOT A LOGISTICS PRODUCT</text>
+    <text x="42" y="604">NANOCHAT (MIT) · SYMPY · BM25 RAG · EDGE WORKER</text>
+    <text x="1238" y="604" text-anchor="end">WIN · MAC · LINUX</text>
+  </g>
+
+  <!-- Subtle architectural construction arcs -->
+  <g fill="none" stroke="#3bb0c4" stroke-opacity="0.14" stroke-width="1">
+    <circle cx="640" cy="320" r="210"/>
+    <circle cx="640" cy="320" r="300" stroke-dasharray="4 6"/>
+    <line x1="120" y1="320" x2="1160" y2="320" stroke-dasharray="2 8"/>
+    <line x1="640" y1="54" x2="640" y2="586" stroke-dasharray="2 8"/>
+  </g>
+
+  <!-- Left technical plate: Token Probability Inspector (tilted sheet) -->
+  <g transform="translate(88 128) rotate(-4)">
+    <rect width="318" height="206" rx="4" fill="#1d1a30" stroke="#343154" stroke-width="1.5"/>
+    <line x1="0" y1="28" x2="318" y2="28" stroke="#343154" stroke-width="1"/>
+    <circle cx="14" cy="14" r="3" fill="#3bb0c4"/>
+    <circle cx="26" cy="14" r="3" fill="#b67ce0"/>
+    <text x="40" y="18" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#cac4d8" letter-spacing="0.8">TOKEN INSPECTOR · p(t)</text>
+
+    <g font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" fill="#f6f3ea">
+      <text x="18" y="58">"language"</text>
+      <rect x="122" y="48" width="136" height="10" fill="#24235a"/>
+      <rect x="122" y="48" width="102" height="10" fill="#3bb0c4"/>
+      <text x="268" y="58" fill="#3bb0c4">0.72</text>
+
+      <text x="18" y="86">"neural"</text>
+      <rect x="122" y="76" width="136" height="10" fill="#24235a"/>
+      <rect x="122" y="76" width="28" height="10" fill="#b67ce0"/>
+      <text x="268" y="86" fill="#b67ce0">0.14</text>
+
+      <text x="18" y="114">"small"</text>
+      <rect x="122" y="104" width="136" height="10" fill="#24235a"/>
+      <rect x="122" y="104" width="16" height="10" fill="#b67ce0"/>
+      <text x="268" y="114" fill="#b67ce0">0.08</text>
+
+      <text x="18" y="142">"local"</text>
+      <rect x="122" y="132" width="136" height="10" fill="#24235a"/>
+      <rect x="122" y="132" width="9" height="10" fill="#3f7ee8"/>
+      <text x="268" y="142" fill="#6fa3f2">0.04</text>
+    </g>
+    <line x1="18" y1="162" x2="300" y2="162" stroke="#343154" stroke-width="1"/>
+    <text x="18" y="184" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#cac4d8">H = 1.04 bits · T = 0.7 · top_k = 40</text>
+  </g>
+
+  <!-- Right technical plate: Reply Branching Graph (tilted sheet) -->
+  <g transform="translate(886 116) rotate(4)">
+    <rect width="308" height="206" rx="4" fill="#1d1a30" stroke="#343154" stroke-width="1.5"/>
+    <line x1="0" y1="28" x2="308" y2="28" stroke="#343154" stroke-width="1"/>
+    <circle cx="14" cy="14" r="3" fill="#b67ce0"/>
+    <circle cx="26" cy="14" r="3" fill="#3bb0c4"/>
+    <text x="40" y="18" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#cac4d8" letter-spacing="0.8">BRANCH TREE · prefix_ids</text>
+
+    <g fill="none" stroke-width="1.6">
+      <path d="M40 104 H104 L154 66 H254" stroke="#3bb0c4"/>
+      <path d="M104 104 L154 104 H238" stroke="#b67ce0"/>
+      <path d="M104 104 L154 146 H262" stroke="#3f7ee8"/>
+    </g>
+    <g>
+      <circle cx="40" cy="104" r="5" fill="#f6f3ea"/>
+      <circle cx="104" cy="104" r="5" fill="#f6f3ea"/>
+      <circle cx="154" cy="66" r="5" fill="#3bb0c4"/>
+      <circle cx="254" cy="66" r="4" fill="#3bb0c4"/>
+      <circle cx="154" cy="104" r="5" fill="#b67ce0"/>
+      <circle cx="238" cy="104" r="4" fill="#b67ce0"/>
+      <circle cx="154" cy="146" r="5" fill="#3f7ee8"/>
+      <circle cx="262" cy="146" r="4" fill="#3f7ee8"/>
+    </g>
+    <g font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10" fill="#cac4d8">
+      <text x="166" y="56">main (p=0.72)</text>
+      <text x="166" y="94">alt-1 (p=0.14)</text>
+      <text x="166" y="136">alt-2 (p=0.08)</text>
+      <text x="18" y="184">exact prefix · zero drift replay</text>
+    </g>
+  </g>
+
+  <!-- Bottom-left technical plate: STEM Solver -->
+  <g transform="translate(106 396) rotate(2.5)">
+    <rect width="296" height="148" rx="4" fill="#1d1a30" stroke="#343154" stroke-width="1.5"/>
+    <line x1="0" y1="26" x2="296" y2="26" stroke="#343154" stroke-width="1"/>
+    <text x="14" y="17" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" fill="#3bb0c4" letter-spacing="0.8">SYMPY · SAFE PARSER</text>
+    <g font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" fill="#f6f3ea">
+      <text x="16" y="56" fill="#cac4d8">&gt; molar mass Ca(OH)2</text>
+      <text x="16" y="78" fill="#3bb0c4">74.0920 g/mol</text>
+      <text x="16" y="108" fill="#cac4d8">&gt; x^2 - 5x + 6 = 0</text>
+      <text x="16" y="130" fill="#b67ce0">2, 3  (Δ = 1)</text>
+    </g>
+  </g>
+
+  <!-- Bottom-right technical plate: Terminal CLI & HTTPS search -->
+  <g transform="translate(888 398) rotate(-2.5)">
+    <rect width="298" height="148" rx="4" fill="#1d1a30" stroke="#343154" stroke-width="1.5"/>
+    <line x1="0" y1="26" x2="298" y2="26" stroke="#343154" stroke-width="1"/>
+    <text x="14" y="17" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="9.5" fill="#b67ce0" letter-spacing="0.8">CLI · HTTPS SEARCH</text>
+    <g font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" fill="#f6f3ea">
+      <text x="16" y="56" fill="#3bb0c4">$ shipment --search</text>
+      <text x="16" y="78" fill="#cac4d8">[official] arxiv.org</text>
+      <text x="16" y="100" fill="#cac4d8">[reference] wikipedia.org</text>
+      <text x="16" y="128" fill="#6fa3f2">SSRF-blocked · zero eval</text>
+    </g>
+  </g>
+
+  <!-- Center crisp emblem plate on light paper (#f6f3ea) per brand rule -->
+  <g transform="translate(592 92)">
+    <rect width="96" height="96" rx="4" fill="#f6f3ea" stroke="#d4ccba" stroke-width="1.5"/>
+    <g transform="translate(16 14)">
+      <polygon points="32,7 32,41 13,41" fill="#3bb0c4"/>
+      <polygon points="35,15 52,41 35,41" fill="#8a3db8"/>
+      <polygon points="8,45 56,45 47,55 17,55" fill="#24235a"/>
+      <line x1="12" y1="59" x2="52" y2="59" stroke="#24235a" stroke-width="2.5" stroke-linecap="square"/>
+      <rect x="30.5" y="7" width="3" height="36" fill="#24235a"/>
+      <circle cx="32" cy="7" r="2.75" fill="#3bb0c4"/>
+    </g>
+  </g>
+
+  <!-- Center hero typography (razor-sharp solid band behind text) -->
+  <rect x="290" y="214" width="700" height="212" rx="4" fill="#171426" fill-opacity="0.92" stroke="#343154" stroke-width="1.2"/>
+  <text x="640" y="294" text-anchor="middle" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="68" font-weight="700" letter-spacing="-2.5" fill="#f6f3ea">SHIPMENT <tspan fill="#3f7ee8">AI</tspan></text>
+  <text x="640" y="338" text-anchor="middle" font-family="'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="22" font-weight="500" fill="#cac4d8">Glass-box language model. <tspan fill="#3bb0c4">Zero black boxes.</tspan></text>
+
+  <!-- Clean solid action badge matching live domain -->
+  <rect x="444" y="362" width="392" height="40" rx="20" fill="#3f7ee8"/>
+  <text x="640" y="387" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', Menlo, monospace" font-size="14" font-weight="700" fill="#171426">shipment-ai.glassbox-lab.workers.dev</text>
+
+  <!-- Quiet footer spec line -->
+  <text x="640" y="476" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', Menlo, monospace" font-size="11.5" letter-spacing="1.6" fill="#cac4d8">OPEN SOURCE · MIT · CLOUDFLARE EDGE + FASTAPI + PYTORCH</text>
+</svg>

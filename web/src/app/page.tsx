@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { InteractiveDemoReel } from "@/components/InteractiveDemoReel";
+import { ShipmentLogoPlate } from "@/components/ShipmentBrand";
 
 const INDEX_ITEMS = [
   {
@@ -87,15 +88,7 @@ export default function HomePage() {
           </div>
 
           <div className="md:col-span-4 flex md:justify-end">
-            <div className="logo-plate p-4 sm:p-5 inline-block">
-              <img
-                src="/assets/shipment-ai-logo.svg"
-                alt="Shipment AI"
-                width={176}
-                height={176}
-                className="block h-32 w-32 sm:h-40 sm:w-40 object-contain"
-              />
-            </div>
+            <ShipmentLogoPlate />
           </div>
         </section>
 
