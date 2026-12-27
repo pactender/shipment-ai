@@ -1,4 +1,4 @@
-﻿# Shipment AI CLI - Transparent Windows Installer (PowerShell 5.1 / 7+)
+# Shipment AI CLI - Transparent Windows Installer (PowerShell 5.1 / 7+)
 # Plain-text, auditable, user-scope only (NO admin rights, NO telemetry, NO hidden files).
 # Usage:
 #   irm "https://shipment-ai.glassbox-lab-ai.workers.dev/install/install.ps1" | iex
