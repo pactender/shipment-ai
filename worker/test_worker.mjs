@@ -218,7 +218,12 @@ try {
     new Request("https://shipment-ai.test/v1/assistant/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question: "best Elden Ring builds", use_web_search: true }),
+      body: JSON.stringify({
+        question: "best Elden Ring builds",
+        use_web_search: true,
+        focus_mode: "detailed",
+        history: [{ role: "user", content: "I like katana builds" }],
+      }),
     }),
     tvEnv,
   );

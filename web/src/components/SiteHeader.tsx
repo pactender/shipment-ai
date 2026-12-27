@@ -8,10 +8,10 @@ export function SiteHeader({ active }: { active: "home" | "chat" | "assistant" |
 
   return (
     <header
-      className="w-full border-b sticky top-0 z-20"
+      className="w-full h-14 border-b sticky top-0 z-20 flex items-center"
       style={{ borderColor: "var(--rule)", backgroundColor: "var(--bg)" }}
     >
-      <div className="mx-auto max-w-5xl px-4 py-3 flex items-center justify-between gap-3">
+      <div className="mx-auto w-full max-w-5xl px-4 flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2.5 min-w-0 shrink press-btn">
           {/* Crisp inline vector mark on a light surface plate */}
           <span className="logo-plate inline-flex items-center justify-center p-1 shrink-0">

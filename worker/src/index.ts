@@ -1336,19 +1336,35 @@ function buildGroundedPrompt(
   webSummary: string | null,
   webSummaryTitle: string | null,
   webResults: Array<Record<string, unknown>>,
+  history: Array<{ role: "user" | "assistant"; content: string }> = [],
+  focusMode: "balanced" | "concise" | "detailed" = "balanced",
 ): { system: string; user: string } {
+  const depthInstruction =
+    focusMode === "concise"
+      ? "Keep the answer tight and scannable (1 short sentence + at most 3 crisp bullets)."
+      : focusMode === "detailed"
+        ? "Give a thorough, structured answer covering overview, key details, trade-offs or caveats, and concrete examples where useful."
+        : "Give a clear, balanced answer (1-2 sentence direct lead + concise structured bullets).";
+
   const system = [
-    "You are Shipment AI Assistant Mode — a grounded, accurate, Google AI Mode / Perplexity-style answer engine.",
+    "You are Shipment AI Assistant Mode — a grounded, accurate research and STEM assistant.",
+    depthInstruction,
     "Rules:",
-    "1. Lead immediately with a direct, accurate 1-2 sentence answer to the user's exact question. Zero preamble or filler (no 'Sure!', 'Great question!', etc.).",
-    "2. Organize details cleanly with short plain headings or '- ' bullet points tailored to the query (e.g. steps for math/science, build archetypes for gaming, latest dated highlights + context for news/people, clear explanation + example for concepts).",
-    "3. Cite ONLY the numbered sources provided in context using inline bracket numbers like [1], [2], [3]. NEVER invent URLs, citation numbers, dates, prices, or facts not supported by the context or well-established textbook facts.",
-    "4. If a VERIFIED RESULT from the deterministic math/chemistry solver is provided, treat that exact number/expression as ground truth and explain the steps cleanly.",
-    "5. Do NOT output raw URLs, HTML tags, or markdown tables. Keep prose sharp, accurate, and readable.",
+    "1. Lead immediately with a direct answer to the user's exact question. Zero preamble or filler (no 'Sure!', 'Great question!', etc.).",
+    "2. Organize details cleanly with short plain headings, '- ' bullets, or fenced code blocks when writing code.",
+    "3. Cite ONLY the numbered sources provided in context using inline bracket numbers like [1], [2], [3]. NEVER invent URLs, citation numbers, dates, prices, or facts not supported by the context or established textbook facts.",
+    "4. If a VERIFIED DETERMINISTIC RESULT is provided, treat that exact number/expression as ground truth and explain the steps cleanly.",
+    "5. Do NOT output raw URLs, HTML tags, or markdown tables.",
     "6. At the very end, output the exact marker <<<FOLLOW_UPS>>> on its own line followed by 3 short, specific follow-up questions (one per line, no numbering or bullets).",
   ].join("\n");
 
   const blocks: string[] = [];
+  if (history.length > 0) {
+    const hLines = history
+      .slice(-6)
+      .map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.content.slice(0, 420)}`);
+    blocks.push(`PRIOR CONVERSATION CONTEXT:\n${hLines.join("\n")}`);
+  }
   if (stem && stem.ok) {
     blocks.push(
       `VERIFIED DETERMINISTIC RESULT (ground truth):\nKind: ${stem.kind}\nInput: ${stem.input}\nExact Answer: ${stem.exact}${stem.steps ? `\nSteps: ${stem.steps}` : ""}`,
@@ -1587,12 +1603,28 @@ export default {
         model?: unknown;
         temperature?: number;
         max_tokens?: number;
+        focus_mode?: unknown;
+        history?: unknown;
       };
       const question = typeof body.question === "string" ? body.question.trim() : "";
       if (!question) return jsonResp({ detail: "Question is required." }, 400);
       if (question.length > MAX_QUESTION_CHARS) {
         return jsonResp({ detail: `Question exceeds ${MAX_QUESTION_CHARS} characters.` }, 400);
       }
+      const focusMode: "balanced" | "concise" | "detailed" =
+        body.focus_mode === "concise" || body.focus_mode === "detailed" ? body.focus_mode : "balanced";
+      const safeHistory: Array<{ role: "user" | "assistant"; content: string }> = Array.isArray(body.history)
+        ? body.history
+            .filter(
+              (m): m is { role: "user" | "assistant"; content: string } =>
+                Boolean(m) &&
+                typeof m === "object" &&
+                ((m as { role?: unknown }).role === "user" || (m as { role?: unknown }).role === "assistant") &&
+                typeof (m as { content?: unknown }).content === "string",
+            )
+            .slice(-6)
+            .map((m) => ({ role: m.role, content: m.content.trim().slice(0, 600) }))
+        : [];
 
       const stem = body.use_sympy !== false ? solveStem(question) : null;
       const convReply = !stem ? matchConversationalIntent(question) : null;
@@ -1667,13 +1699,22 @@ export default {
       }
 
       const temp = clamp(Number(body.temperature ?? 0.35), 0, 2);
-      const maxTokens = Math.floor(clamp(Number(body.max_tokens ?? 900), 128, 4096));
+      const defaultMax = focusMode === "concise" ? 420 : focusMode === "detailed" ? 1400 : 900;
+      const maxTokens = Math.floor(clamp(Number(body.max_tokens ?? defaultMax), 128, 4096));
 
       // Built-in free-tier Cloudflare Workers AI grounded synthesis (zero user key required!)
       if (chosenId === "workers_ai" && env.AI) {
         const rawModel = typeof body.model === "string" ? body.model.trim() : "";
         const model = ALLOWED_WORKERS_AI_MODELS.has(rawModel) ? rawModel : DEFAULT_WORKERS_AI_MODEL;
-        const { system, user } = buildGroundedPrompt(question, stem, webSummary, webSummaryTitle, webResults);
+        const { system, user } = buildGroundedPrompt(
+          question,
+          stem,
+          webSummary,
+          webSummaryTitle,
+          webResults,
+          safeHistory,
+          focusMode,
+        );
         try {
           const aiOut = await env.AI.run(model, {
             messages: [
@@ -1728,7 +1769,15 @@ export default {
           return jsonResp({ detail: "Invalid model ID characters." }, 400);
         }
         const model = rawModel || spec.defaultModel;
-        const { system: sys, user: prompt } = buildGroundedPrompt(question, stem, webSummary, webSummaryTitle, webResults);
+        const { system: sys, user: prompt } = buildGroundedPrompt(
+          question,
+          stem,
+          webSummary,
+          webSummaryTitle,
+          webResults,
+          safeHistory,
+          focusMode,
+        );
 
         try {
           if (chosenId === "gemini") {
