@@ -87,9 +87,9 @@ export function ShipmentHero3D({ variant = "vessel", className = "" }: ShipmentH
           100,
         );
         if (variant === "vessel") {
-          camera.position.set(5.4, 2.55, 5.25);
+          camera.position.set(7.35, 3.1, 7.05);
         } else {
-          camera.position.set(3.2, 1.35, 3.6);
+          camera.position.set(3.9, 1.35, 4.95);
         }
 
         const controls = new OrbitControls(camera, renderer.domElement);
@@ -99,7 +99,7 @@ export function ShipmentHero3D({ variant = "vessel", className = "" }: ShipmentH
         controls.dampingFactor = 0.06;
         controls.autoRotate = !reduced;
         controls.autoRotateSpeed = variant === "vessel" ? 0.45 : 0.75;
-        controls.target.set(0, variant === "vessel" ? 0.85 : 0.0, 0);
+        controls.target.set(0, variant === "vessel" ? 0.85 : -0.18, 0);
         controls.update();
 
         // Studio 4-point rig synced to brand palette (zero amber)
@@ -349,11 +349,13 @@ export function ShipmentHero3D({ variant = "vessel", className = "" }: ShipmentH
 
       {/* Minimal calibrated spec readout */}
       <div
-        className="pointer-events-none absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2 font-mono-data text-[9.5px] uppercase tracking-[0.14em]"
+        className="pointer-events-none absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2 font-mono-data text-[9.5px] uppercase tracking-[0.12em] whitespace-nowrap"
         style={{ color: "var(--fg-muted)" }}
       >
-        <span>{variant === "vessel" ? "VESSEL-01 · BLENDER 5.3 GLB" : "LATTICE-3×3 · TOKEN KERNEL"}</span>
-        <span style={{ color: "var(--data-teal-text)" }}>{webglFailed ? "STATIC RENDER" : "DRAG TO ORBIT"}</span>
+        <span>{variant === "vessel" ? "VESSEL-01 · GLB" : "LATTICE-3×3"}</span>
+        <span style={{ color: "var(--data-teal-text)" }}>
+          {webglFailed ? "STATIC" : variant === "vessel" ? "DRAG TO ORBIT" : "ORBIT"}
+        </span>
       </div>
     </div>
   );

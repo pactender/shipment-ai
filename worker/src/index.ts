@@ -1944,6 +1944,9 @@ export default {
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
       out.headers.set(k, v);
     }
+    if (out.status >= 400) {
+      out.headers.set("Cache-Control", "no-store");
+    }
     return out;
   },
 };
