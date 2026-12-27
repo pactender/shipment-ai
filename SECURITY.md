@@ -22,4 +22,4 @@ Shipment AI is built as a transparent, defense-in-depth engineering showcase.
 
 ## Reporting a Vulnerability
 
-Please open a private security advisory on GitHub (**Security → Report a vulnerability**) rather than posting exploit details in a public issue. Include reproduction steps, affected component (`worker/`, `serve/`, `web/`, or `shipment_cli/`), and impact.
+Please open a private security advisory on GitHub (**Security → Report a vulnerability**) or email **[biometrich938@gmail.com](mailto:biometrich938@gmail.com)** rather than posting exploit details in a public issue. Include reproduction steps, affected component (`worker/`, `serve/`, `web/`, or `shipment_cli/`), and impact.

@@ -69,3 +69,7 @@ shipment --server http://127.0.0.1:8000 --lab --probs "Who are you?"
 
 - **Windows:** `Remove-Item -Recurse -Force "$HOME\.shipment-ai"`
 - **macOS / Linux:** `rm -rf ~/.shipment-ai ~/.local/bin/shipment`
+
+## Issues & Contact
+
+Email [biometrich938@gmail.com](mailto:biometrich938@gmail.com) or open an issue at https://github.com/pactender/shipment-ai/issues.

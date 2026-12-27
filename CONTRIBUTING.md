@@ -27,3 +27,7 @@ python -m py_compile shipment_cli/cli.py
 ```
 
 Pull requests should keep all checks green in GitHub Actions (`.github/workflows/ci.yml`).
+
+## Contact for Issues
+
+For bugs, feedback, or questions, open a GitHub Issue or email [biometrich938@gmail.com](mailto:biometrich938@gmail.com).

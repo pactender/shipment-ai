@@ -161,3 +161,4 @@ NEXT_EXPORT=1 NEXT_PUBLIC_API_URL="" npm --prefix web run build
 - **License & attribution:** [MIT License](LICENSE) · Training pipeline based on **[`karpathy/nanochat`](https://github.com/karpathy/nanochat)** (MIT License, Copyright (c) 2025 Andrej Karpathy; preserved in [`vendor/nanochat/LICENSE`](vendor/nanochat/LICENSE)).
 - **Datasets & notices:** [`data/DATA_MANIFEST.md`](data/DATA_MANIFEST.md) (FineWeb-Edu **ODC-By 1.0**, avoiding CC BY-NC 4.0) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 - **Cloud training guard:** Paid runs are gated behind [`scripts/run_with_guard.sh`](scripts/run_with_guard.sh) and [`scripts/run_phase4_cloud.sh`](scripts/run_phase4_cloud.sh) with hard cost caps, checkpoint syncing, and auto-shutdown.
+- **Issues & contact:** [biometrich938@gmail.com](mailto:biometrich938@gmail.com) or [GitHub Issues](https://github.com/pactender/shipment-ai/issues).
