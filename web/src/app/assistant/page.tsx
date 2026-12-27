@@ -1068,15 +1068,7 @@ export default function AssistantPage() {
               <span className="text-[13px] font-medium truncate" style={{ color: "var(--fg-muted)" }}>
                 {activeSession?.title || ""}
               </span>
-            ) : (
-              <span
-                className="text-[11.5px] font-medium px-3 py-1 rounded-full border hidden sm:inline-flex items-center gap-1.5"
-                style={{ borderColor: "var(--rule)", backgroundColor: "var(--surface)", color: "var(--fg-muted)" }}
-              >
-                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: searchEngine === "tavily" ? "var(--data-teal-bar)" : "var(--data-purple-bar)" }} />
-                {engineLabel} · Not a logistics product
-              </span>
-            )}
+            ) : null}
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">

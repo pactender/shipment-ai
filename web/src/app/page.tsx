@@ -25,16 +25,6 @@ export default function HomePage() {
           <StitchedBookProp className="hidden lg:block pointer-events-none select-none w-44 absolute -left-16 -top-8 opacity-[0.14] -z-10" />
 
           <div className="lg:col-span-6 space-y-5">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span
-                className="manga-tag inline-flex items-center gap-2 font-mono-data text-[11px] font-bold uppercase tracking-[0.12em] px-2.5 py-1 rounded-md"
-                style={{ backgroundColor: "var(--surface)", color: "var(--data-teal-text)" }}
-              >
-                01 · Not a logistics product
-              </span>
-              <WhaleCharmProp className="w-9 h-10 -my-3 hidden sm:block" />
-            </div>
-
             <h1
               className="font-display text-6xl sm:text-[84px] uppercase leading-[0.88] tracking-[0.005em]"
               style={{ color: "var(--fg)" }}
@@ -46,7 +36,7 @@ export default function HomePage() {
             </h1>
 
             <p className="text-base sm:text-[17px] leading-relaxed max-w-md" style={{ color: "var(--fg-muted)" }}>
-              From-scratch{" "}
+              An open{" "}
               <a
                 href="https://github.com/karpathy/nanochat"
                 target="_blank"
@@ -56,7 +46,7 @@ export default function HomePage() {
               >
                 nanochat
               </a>{" "}
-              glass-box model, live web search, exact math, and terminal CLI.
+              model paired with web search, math, and code — not a logistics product.
             </p>
 
             <div className="flex flex-wrap items-center gap-3.5 pt-2">
@@ -92,14 +82,14 @@ export default function HomePage() {
           <HomeQuickAsk />
         </section>
 
-        <StitchedRule label="SHOWCASE REEL" />
+        <StitchedRule />
 
         {/* Full-width 5-shot manga commercial ad reel */}
         <section className="page-settle stagger-2">
           <ShipActionMotion className="w-full h-[260px] sm:h-[340px] lg:h-[390px] rounded-2xl border-2 manga-shadow" />
         </section>
 
-        <StitchedRule label="MODES" />
+        <StitchedRule />
 
         {/* Two bold manga-ink visual mode cards */}
         <section className="page-settle stagger-3 grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -183,8 +173,8 @@ export default function HomePage() {
                 <IconArrowRight size={15} />
               </span>
             </div>
-            <p className="font-mono-data text-xs leading-relaxed" style={{ color: "var(--fg-muted)" }}>
-              shipment-tiny-d4 · 36.7M · MIT
+            <p className="text-sm leading-relaxed" style={{ color: "var(--fg-muted)" }}>
+              Weights, logs, and limits.
             </p>
           </Link>
         </section>

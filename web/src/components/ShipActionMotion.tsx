@@ -484,7 +484,7 @@ export function ShipActionMotion({ className = "" }: { className?: string }) {
       ctx.fillText("AI.", 0, titleSize * 0.94);
       ctx.restore();
 
-      drawMangaStamp(c, "VOL. 01 · NOT LOGISTICS", width * 0.08, height * 0.18, -0.04, c.paper, c.ink, slam);
+      // clean title without sticker stamp
     }
 
     /** SHOT 2 — Wide Storm Dash */
@@ -529,8 +529,6 @@ export function ShipActionMotion({ className = "" }: { className?: string }) {
 
       drawWaveBand(height * 0.79, 22, 0.018, localT * 11.5 + 1.2, c.teal, c.ink, 2.8, c.paper);
       drawWaveBand(height * 0.90, 18, 0.022, localT * 15.2 + 2.5, c.navyDeep, c.paper, 2.0);
-
-      drawMangaStamp(c, "LIVE WEB · CITATIONS", width * 0.06, height * 0.19, -0.025, c.teal, c.ink, Math.min(1, p * 4));
     }
 
     /** SHOT 3 — Upgraded Manga Prow Crash Impact! */
@@ -683,9 +681,6 @@ export function ShipActionMotion({ className = "" }: { className?: string }) {
       ctx.moveTo(width * 0.65, height * 0.96);
       ctx.quadraticCurveTo(width * 0.68, height * 0.62, width * 0.88, height * 0.48);
       ctx.stroke();
-
-      // Bold angled stamp
-      drawMangaStamp(c, "EXACT MATH · ZERO-EVAL", width * 0.06, height * 0.20, -0.05, c.paper, c.ink, Math.min(1, p * 4.5));
       ctx.restore();
     }
 
@@ -772,8 +767,6 @@ export function ShipActionMotion({ className = "" }: { className?: string }) {
       ctx.stroke();
 
       ctx.restore();
-
-      drawMangaStamp(c, "GLASS BOX · NANOCHAT", width * 0.06, height * 0.19, 0.02, c.purple, c.paper, Math.min(1, p * 4));
     }
 
     /** SHOT 5 — Commercial End Card */
@@ -817,8 +810,6 @@ export function ShipActionMotion({ className = "" }: { className?: string }) {
       ctx.restore();
 
       drawWaveBand(height * 0.74, 24, 0.015, localT * 10.5, c.navyDeep, c.paper, 3.0);
-
-      drawMangaStamp(c, "WEB · LAB · CLI", width * 0.5 - 88, height * 0.17, -0.02, c.paper, c.ink, Math.min(1, p * 4));
     }
 
     function drawFrame(nowTs: number) {

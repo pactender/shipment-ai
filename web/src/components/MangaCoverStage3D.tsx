@@ -411,19 +411,6 @@ export function MangaCoverStage3D({ className = "" }: { className?: string }) {
         </div>
       ) : null}
 
-      {/* Minimal manga volume corner stamp (tiny, clean, authentic) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-3 left-3 px-2.5 py-0.5 rounded-md border-2 font-display text-sm tracking-wider"
-        style={{
-          backgroundColor: "#f6f3ea",
-          color: "#171426",
-          borderColor: "#171426",
-          boxShadow: "2px 2px 0 #171426",
-        }}
-      >
-        VOL. 01
-      </div>
     </div>
   );
 }
