@@ -873,7 +873,7 @@ export default function AssistantPage() {
           >
             <span
               className="w-8 h-8 rounded-full overflow-hidden border inline-flex items-center justify-center shrink-0"
-              style={{ borderColor: "var(--ink-frame)", backgroundColor: "#24235a" }}
+              style={{ borderColor: "var(--ink-frame)", backgroundColor: "var(--surface-active)" }}
             >
               <img src="/assets/ambassador.png" alt="Shipment AI" className="w-full h-full object-cover object-top scale-[1.55] translate-y-1.5" />
             </span>
@@ -1319,7 +1319,7 @@ export default function AssistantPage() {
               <div className="flex items-center justify-center gap-3.5 text-center">
                 <div
                   className="w-12 h-12 rounded-2xl border-2 overflow-hidden shrink-0"
-                  style={{ borderColor: "var(--ink-frame)", backgroundColor: "#24235a" }}
+                  style={{ borderColor: "var(--ink-frame)", backgroundColor: "var(--surface-active)" }}
                 >
                   <img
                     src="/assets/ambassador.png"

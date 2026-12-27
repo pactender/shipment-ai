@@ -252,12 +252,12 @@ export function MangaCoverStage3D({ className = "" }: { className?: string }) {
         ringMesh.position.set(-1.12, 0.92, 0.36);
         stage.add(ringMesh);
 
-        // Adapt subtle ink shadow color across Light/Dark themes
+        // Adapt subtle ink shadow color across Light/Dark themes (true dark obsidian in dark mode)
         function syncTheme() {
           const isDark = document.documentElement.classList.contains("dark");
-          halftoneUniforms.uBg.value.set(isDark ? "#1a1736" : "#24235a");
-          halftoneUniforms.uSlash.value.set(isDark ? "#6b2e94" : "#8a3db8");
-          shadowMat.uniforms.uColor.value.set(isDark ? "#3bb0c4" : "#171426");
+          halftoneUniforms.uBg.value.set(isDark ? "#111018" : "#24235a");
+          halftoneUniforms.uSlash.value.set(isDark ? "#331e4a" : "#8a3db8");
+          shadowMat.uniforms.uColor.value.set(isDark ? "#050408" : "#171426");
         }
         syncTheme();
         const themeObs = new MutationObserver(syncTheme);
@@ -369,7 +369,7 @@ export function MangaCoverStage3D({ className = "" }: { className?: string }) {
       className={`relative rounded-2xl border-2 overflow-hidden select-none manga-shadow ${className}`}
       style={{
         borderColor: "var(--ink-frame)",
-        backgroundColor: "#24235a",
+        backgroundColor: "#14131c",
         transform: failed ? `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)` : undefined,
       }}
       onPointerMove={(e) => {
@@ -393,13 +393,13 @@ export function MangaCoverStage3D({ className = "" }: { className?: string }) {
       {(!ready || failed) ? (
         <div
           className="absolute inset-0 flex items-center justify-center overflow-hidden pointer-events-none"
-          style={{ backgroundColor: "#24235a" }}
+          style={{ backgroundColor: "#111018" }}
         >
           <div
             aria-hidden="true"
             className="absolute inset-0"
             style={{
-              backgroundColor: "#8a3db8",
+              backgroundColor: "#331e4a",
               clipPath: "polygon(0 0, 52% 0, 30% 100%, 0 100%)",
             }}
           />

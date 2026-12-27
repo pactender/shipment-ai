@@ -85,7 +85,10 @@ export default function HomePage() {
             className="group rounded-2xl border-2 overflow-hidden flex flex-col manga-shadow transition-transform duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5"
             style={{ borderColor: "var(--ink-frame)", backgroundColor: "var(--surface)" }}
           >
-            <div className="aspect-[21/11] w-full overflow-hidden border-b-2" style={{ borderColor: "var(--ink-frame)" }}>
+        <div
+          className="aspect-[21/11] w-full overflow-hidden border-b-2"
+          style={{ borderColor: "var(--ink-frame)" }}
+        >
               <AssistantChartArt />
             </div>
             <div className="p-5 flex items-center justify-between gap-4">
@@ -111,7 +114,10 @@ export default function HomePage() {
             className="group rounded-2xl border-2 overflow-hidden flex flex-col manga-shadow transition-transform duration-150 hover:-translate-x-0.5 hover:-translate-y-0.5"
             style={{ borderColor: "var(--ink-frame)", backgroundColor: "var(--surface)" }}
           >
-            <div className="aspect-[21/11] w-full overflow-hidden border-b-2" style={{ borderColor: "var(--ink-frame)" }}>
+        <div
+          className="aspect-[21/11] w-full overflow-hidden border-b-2"
+          style={{ borderColor: "var(--ink-frame)" }}
+        >
               <LabPrismArt />
             </div>
             <div className="p-5 flex items-center justify-between gap-4">

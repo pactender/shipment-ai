@@ -43,37 +43,37 @@
 }
 
 html.dark {
-  --bg: #141224;              /* deep calm indigo-ink */
-  --surface: #1c1931;         /* lifted composer / card */
-  --surface-active: #262244;  /* crisp active row */
-  --surface-subtle: #231f3d;  /* quiet pill hover */
-  --surface-rail: #0f0d1b;    /* deep quiet sidebar */
-  --rule: #2c2848;            /* gentle dark seam */
-  --rule-strong: #6fa3f2;
-  --fg: #f6f3ea;              /* warm paper */
-  --fg-muted: #bab4cc;        /* >= 7.8:1 on #141224 */
+  --bg: #0e0d13;              /* true deep obsidian-ink (no blue cast) */
+  --surface: #16151e;         /* calm elevated card / composer */
+  --surface-active: #23212e;  /* crisp active row */
+  --surface-subtle: #1d1b26;  /* quiet pill hover */
+  --surface-rail: #09080c;    /* deep quiet sidebar */
+  --rule: #282633;            /* crisp neutral dark seam */
+  --rule-strong: #4a4659;     /* clean muted border (no loud blue!) */
+  --fg: #f4f1ea;              /* warm crisp paper text */
+  --fg-muted: #a9a4b8;        /* >= 7.2:1 on #0e0d13 */
   --navy: #24235a;
 
-  /* Blue — actions ONLY (WCAG AA on dark) */
+  /* Blue — primary action buttons only (neutral crisp links in dark mode!) */
   --action: #3f7ee8;
-  --action-hover: #6fa3f2;
-  --action-fg: #141224;
-  --action-text: #7cb0ff;
-  --focus-ring: #6fa3f2;
+  --action-hover: #5a94f0;
+  --action-fg: #0e0d13;
+  --action-text: #f4f1ea;
+  --focus-ring: #3bb0c4;
 
   /* Teal & Purple — logo, motion & data display */
   --data-teal-bar: #3bb0c4;
-  --data-teal-text: #4ec4d8;
+  --data-teal-text: #56cadc;
   --data-purple-bar: #b67ce0;
-  --data-purple-text: #c290e8;
+  --data-purple-text: #c798ea;
 
-  --cite-highlight-bg: #1b3847;
+  --cite-highlight-bg: #152b34;
   --err-border: #b67ce0;
-  --err-bg: #2a1d3d;
+  --err-bg: #221730;
   --err-fg: #f0dffb;
-  --ring-soft: rgba(246, 243, 234, 0.06);
-  --ink-frame: #f6f3ea;
-  --manga-offset: #3bb0c4;
+  --ring-soft: rgba(244, 241, 234, 0.06);
+  --ink-frame: #3a3748;
+  --manga-offset: #040406;
 }
 
 * {
