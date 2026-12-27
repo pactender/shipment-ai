@@ -546,8 +546,8 @@ export default function AssistantPage() {
     return (
       <div className="flex flex-col h-full">
         <div className="flex items-center justify-between px-3.5 py-2.5 border-b" style={{ borderColor: "var(--rule)" }}>
-          <span className="font-mono-data text-[10px] uppercase tracking-[0.14em]" style={{ color: "var(--fg-muted)" }}>
-            Ledger ({sessions.length})
+          <span className="font-mono-data text-[10px] uppercase tracking-wider" style={{ color: "var(--fg-muted)" }}>
+            Chats ({sessions.length})
           </span>
           <div className="flex items-center gap-1.5">
             <button
@@ -592,12 +592,12 @@ export default function AssistantPage() {
           {filteredSessions.length === 0 ? (
             <div className="px-4 py-6 space-y-1.5">
               <p className="font-mono-data text-[11px]" style={{ color: "var(--fg-muted)" }}>
-                {sessions.length === 0 ? "No saved sessions yet." : "No matching sessions."}
+                {sessions.length === 0 ? "No chats yet." : "No matching chats."}
               </p>
               <p className="text-[11px] leading-relaxed" style={{ color: "var(--fg-muted)" }}>
                 {sessions.length === 0
-                  ? "Queries stay stored locally in your browser. Zero cloud tracking."
-                  : "Clear the filter to view your ledger."}
+                  ? "Saved locally in your browser."
+                  : "Try a different search."}
               </p>
             </div>
           ) : (
@@ -624,7 +624,7 @@ export default function AssistantPage() {
                         {s.title}
                       </p>
                       <div className="flex items-center justify-between font-mono-data text-[10px]" style={{ color: "var(--fg-muted)" }}>
-                        <span>{String(s.turns.length).padStart(2, "0")} plates</span>
+                        <span>{s.turns.length} {s.turns.length === 1 ? "msg" : "msgs"}</span>
                         <span>{formatShortDate(s.updatedAt)}</span>
                       </div>
                     </button>
@@ -676,15 +676,15 @@ export default function AssistantPage() {
       <div className="flex flex-col h-full">
         <div className="flex items-center justify-between px-3.5 py-2.5 border-b" style={{ borderColor: "var(--rule)" }}>
           <div className="flex items-center gap-2 min-w-0">
-            <span className="font-mono-data text-[10px] uppercase tracking-[0.14em]" style={{ color: "var(--fg-muted)" }}>
-              Evidence
+            <span className="font-mono-data text-[10px] uppercase tracking-wider" style={{ color: "var(--fg-muted)" }}>
+              Sources
             </span>
             {plateNum > 0 ? (
               <span
                 className="font-mono-data text-[10px] px-1.5 py-0.5 border"
                 style={{ borderColor: "var(--data-teal-bar)", color: "var(--data-teal-text)" }}
               >
-                §{String(plateNum).padStart(2, "0")}
+                Q{plateNum}
               </span>
             ) : null}
           </div>
@@ -800,32 +800,23 @@ export default function AssistantPage() {
             </div>
           </>
         ) : (
-          <div className="p-4 space-y-5 text-xs">
-            <div className="space-y-1.5">
-              <p className="font-mono-data text-[10px] uppercase tracking-[0.14em]" style={{ color: "var(--data-teal-text)" }}>
-                Verification Protocol
-              </p>
-              <p className="leading-relaxed text-[12px]" style={{ color: "var(--fg-muted)" }}>
-                Every web response populates this live ledger with ranked HTTPS-only sources. Hover or click any inline{" "}
-                <span className="cite-chip">1</span> marker to highlight its exact origin here.
-              </p>
-            </div>
-            <dl className="space-y-2.5 border-t pt-3 font-mono-data text-[10.5px]" style={{ borderColor: "var(--rule)" }}>
+          <div className="p-4 space-y-4 text-xs">
+            <p className="leading-relaxed text-[12px]" style={{ color: "var(--fg-muted)" }}>
+              Links from each answer show up here. Click or hover any{" "}
+              <span className="cite-chip">1</span> number in the reply to jump straight to it.
+            </p>
+            <dl className="space-y-2 border-t pt-3 font-mono-data text-[10.5px]" style={{ borderColor: "var(--rule)" }}>
               <div className="flex justify-between gap-2">
                 <dt style={{ color: "var(--fg-muted)" }}>Search</dt>
                 <dd style={{ color: "var(--fg)" }}>{engineLabel}</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt style={{ color: "var(--fg-muted)" }}>Transport</dt>
-                <dd style={{ color: "var(--data-teal-text)" }}>HTTPS verified</dd>
+                <dt style={{ color: "var(--fg-muted)" }}>Links</dt>
+                <dd style={{ color: "var(--data-teal-text)" }}>HTTPS only</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt style={{ color: "var(--fg-muted)" }}>Math solver</dt>
-                <dd style={{ color: "var(--data-purple-text)" }}>Zero-eval exact</dd>
-              </div>
-              <div className="flex justify-between gap-2">
-                <dt style={{ color: "var(--fg-muted)" }}>Escaping</dt>
-                <dd style={{ color: "var(--fg)" }}>Pure React DOM</dd>
+                <dt style={{ color: "var(--fg-muted)" }}>Math</dt>
+                <dd style={{ color: "var(--data-purple-text)" }}>Exact solver</dd>
               </div>
             </dl>
           </div>
@@ -889,11 +880,11 @@ export default function AssistantPage() {
                 <IconPanelLeft size={13} />
               </button>
               <span className="font-mono-data text-[11px] truncate" style={{ color: "var(--fg-muted)" }}>
-                {activeSession ? activeSession.title : "New research ledger"}
+                {activeSession ? activeSession.title : "New chat"}
               </span>
               {turns.length > 0 ? (
-                <span className="hidden sm:inline font-mono-data text-[10px] shrink-0" style={{ color: "var(--data-teal-text)" }}>
-                  §01–§{String(turns.length).padStart(2, "0")}
+                <span className="hidden sm:inline font-mono-data text-[10px] shrink-0" style={{ color: "var(--fg-muted)" }}>
+                  {turns.length} {turns.length === 1 ? "reply" : "replies"}
                 </span>
               ) : null}
             </div>
@@ -921,7 +912,7 @@ export default function AssistantPage() {
                 data-active={showSettings}
               >
                 <IconSliders size={12} />
-                <span className="hidden sm:inline">Model</span>
+                <span className="hidden sm:inline">Settings</span>
               </button>
               <button
                 type="button"
@@ -947,8 +938,8 @@ export default function AssistantPage() {
             <div className="border-b shrink-0" style={{ borderColor: "var(--rule-strong)", backgroundColor: "var(--surface)" }}>
               <div className="panel-reveal mx-auto max-w-3xl px-4 sm:px-6 py-4 space-y-4 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono-data text-[10px] uppercase tracking-[0.14em]" style={{ color: "var(--fg-muted)" }}>
-                    Provider &amp; Synthesis Parameters
+                  <span className="font-mono-data text-[10px] uppercase tracking-wider" style={{ color: "var(--fg-muted)" }}>
+                    Provider settings
                   </span>
                   <span className="font-mono-data text-[10px]" style={{ color: "var(--data-teal-text)" }}>
                     {provider?.label ?? "Connecting..."}
@@ -1123,55 +1114,25 @@ export default function AssistantPage() {
                 </p>
               ) : null}
 
-              {/* Asymmetric Swiss Editorial Empty State (all 4 briefs visible at 1280x800) */}
+              {/* Clean direct empty state */}
               {turns.length === 0 && !pendingQuestion ? (
-                <section className="page-settle space-y-6 pt-1 sm:pt-3">
-                  <div className="space-y-3">
-                    <p className="font-mono-data text-[10px] uppercase tracking-[0.18em]" style={{ color: "var(--data-teal-text)" }}>
-                      Research &amp; STEM Workbench · Dual-mode showcase
-                    </p>
+                <section className="page-settle space-y-6 pt-2 sm:pt-5">
+                  <div className="space-y-2.5">
                     <h1
-                      className="text-4xl sm:text-[48px] font-semibold tracking-[-0.035em] leading-[1.0]"
+                      className="text-3xl sm:text-5xl font-semibold tracking-[-0.03em] leading-[1.04]"
                       style={{ color: "var(--fg)" }}
                     >
-                      Ask. Verify. Cite.
+                      Ask anything.
                     </h1>
                     <p className="text-[14.5px] leading-relaxed max-w-lg" style={{ color: "var(--fg-muted)" }}>
-                      Grounded answers rendered as numbered research plates with live HTTPS evidence cross-linking, exact zero-eval math and chemistry, and persistent local notebooks.
+                      Search the web with HTTPS links, solve math and chemistry, or ask coding questions.
                     </p>
                   </div>
 
-                  {/* Calibrated runtime telemetry strip */}
-                  <div
-                    className="grid grid-cols-2 sm:grid-cols-4 border-t border-b font-mono-data text-[10.5px]"
-                    style={{ borderColor: "var(--rule)" }}
-                  >
-                    <div className="py-3 pr-3 space-y-0.5">
-                      <span className="block text-[9.5px] uppercase tracking-wider" style={{ color: "var(--fg-muted)" }}>Model</span>
-                      <span className="block truncate" style={{ color: "var(--fg)" }}>
-                        {provider?.mode === "workers_ai" ? "Llama 3.3 70B" : provider?.label?.split("·")[0]?.trim() || "Auto"}
-                      </span>
-                    </div>
-                    <div className="py-3 sm:pl-4 sm:border-l space-y-0.5" style={{ borderColor: "var(--rule)" }}>
-                      <span className="block text-[9.5px] uppercase tracking-wider" style={{ color: "var(--fg-muted)" }}>Search</span>
-                      <span className="block" style={{ color: searchEngine === "tavily" ? "var(--data-teal-text)" : "var(--fg)" }}>
-                        {engineShort}
-                      </span>
-                    </div>
-                    <div className="py-3 pr-3 sm:pl-4 border-t sm:border-t-0 sm:border-l space-y-0.5" style={{ borderColor: "var(--rule)" }}>
-                      <span className="block text-[9.5px] uppercase tracking-wider" style={{ color: "var(--fg-muted)" }}>Verifier</span>
-                      <span className="block" style={{ color: "var(--data-purple-text)" }}>Zero-eval STEM</span>
-                    </div>
-                    <div className="py-3 sm:pl-4 border-t sm:border-t-0 sm:border-l space-y-0.5" style={{ borderColor: "var(--rule)" }}>
-                      <span className="block text-[9.5px] uppercase tracking-wider" style={{ color: "var(--fg-muted)" }}>Storage</span>
-                      <span className="block" style={{ color: "var(--fg)" }}>Local browser</span>
-                    </div>
-                  </div>
-
-                  {/* Ruled Editorial Research Brief Index */}
+                  {/* Clean prompt list */}
                   <div className="space-y-1">
-                    <p className="font-mono-data text-[10px] uppercase tracking-[0.14em] pb-2" style={{ color: "var(--fg-muted)" }}>
-                      Start from a research brief
+                    <p className="font-mono-data text-[10px] uppercase tracking-wider pb-1.5" style={{ color: "var(--fg-muted)" }}>
+                      Try one
                     </p>
                     <div className="border-t" style={{ borderColor: "var(--rule-strong)" }}>
                       {RESEARCH_BRIEFS.map((b) => (
@@ -1212,7 +1173,7 @@ export default function AssistantPage() {
               {/* Numbered Research Plates */}
               {turns.map((turn, idx) => {
                 const isInspected = inspectedTurn?.id === turn.id;
-                const plateLabel = `§${String(idx + 1).padStart(2, "0")}`;
+                const plateLabel = `Q${idx + 1}`;
                 return (
                   <article
                     key={turn.id}
@@ -1338,8 +1299,8 @@ export default function AssistantPage() {
                     {/* Ruled follow-up continuations */}
                     {turn.followUps.length > 0 ? (
                       <div className="border-t pt-2" style={{ borderColor: "var(--rule)" }}>
-                        <p className="font-mono-data text-[9.5px] uppercase tracking-[0.14em] py-1.5" style={{ color: "var(--fg-muted)" }}>
-                          Continue investigation
+                        <p className="font-mono-data text-[9.5px] uppercase tracking-wider py-1.5" style={{ color: "var(--fg-muted)" }}>
+                          Follow-ups
                         </p>
                         <div>
                           {turn.followUps.map((fq) => (
@@ -1371,7 +1332,7 @@ export default function AssistantPage() {
               {pendingQuestion ? (
                 <section className="panel-reveal space-y-4 pb-6">
                   <span className="inline-block font-mono-data text-[10px] px-1.5 py-0.5 border" style={{ borderColor: "var(--data-teal-bar)", color: "var(--data-teal-text)" }}>
-                    §{String(turns.length + 1).padStart(2, "0")}
+                    Q{turns.length + 1}
                   </span>
                   <h2 className="text-xl sm:text-[25px] font-semibold tracking-[-0.02em]" style={{ color: "var(--fg)" }}>
                     {pendingQuestion}
@@ -1381,7 +1342,7 @@ export default function AssistantPage() {
                     <span className="meter-bar" />
                     <span className="meter-bar" />
                     <span className="ml-1">
-                      {useWebSearch ? `Querying ${engineLabel} & synthesizing plate...` : "Computing verified plate..."}
+                      {useWebSearch ? `Searching ${engineLabel}...` : "Working..."}
                     </span>
                   </div>
                 </section>
@@ -1570,7 +1531,7 @@ export default function AssistantPage() {
                       style={{ backgroundColor: "var(--action)", color: "var(--action-fg)" }}
                     >
                       <IconArrowUp size={12} />
-                      {busy === "ask" ? "Running" : "Run"}
+                      {busy === "ask" ? "Sending" : "Send"}
                     </button>
                   </div>
                 </div>

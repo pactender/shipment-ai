@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { TokenInspector } from "@/components/TokenInspector";
-import { ShipmentHero3D } from "@/components/ShipmentHero3D";
 import { fetchMeta, formatTokenLabel, streamChat } from "@/lib/api";
 import type { Branch, CandidateToken, ChatPhase, ModelMeta, StreamToken } from "@/lib/types";
 
@@ -467,9 +466,8 @@ export default function ChatPage() {
             </div>
           </section>
 
-          {/* Right hairline-separated inspector + compact 3D token monolith */}
-          <div className="lg:col-span-4 lg:border-l lg:pl-7 lg:sticky lg:top-16 space-y-6" style={{ borderColor: "var(--rule)" }}>
-            <ShipmentHero3D variant="monolith" className="w-full h-[210px] hidden lg:block" />
+          {/* Right hairline-separated inspector */}
+          <div className="lg:col-span-4 lg:border-l lg:pl-7 lg:sticky lg:top-16" style={{ borderColor: "var(--rule)" }}>
             <TokenInspector
               token={selectedToken}
               temperature={temperature}
