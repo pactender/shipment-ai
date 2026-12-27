@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { InteractiveDemoReel } from "@/components/InteractiveDemoReel";
-import { ShipmentLogoPlate } from "@/components/ShipmentBrand";
+import { ShipmentHero3D } from "@/components/ShipmentHero3D";
 
 const INDEX_ITEMS = [
   {
@@ -41,21 +41,21 @@ export default function HomePage() {
       <SiteHeader active="home" />
 
       <main className="flex-1 mx-auto w-full max-w-5xl px-4 pt-12 sm:pt-20 pb-8 space-y-16">
-        {/* Clean asymmetric title */}
-        <section className="page-settle stagger-1 grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-10 items-start">
-          <div className="md:col-span-8 space-y-6">
-            <p className="font-mono-data text-xs tracking-wide" style={{ color: "var(--fg-muted)" }}>
+        {/* Asymmetric hero with real-time Blender 5.3 interactive 3D vessel */}
+        <section className="page-settle stagger-1 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className="lg:col-span-6 space-y-6">
+            <p className="font-mono-data text-[11px] uppercase tracking-[0.14em]" style={{ color: "var(--data-teal-text)" }}>
               Dual-mode AI · Not a logistics product
             </p>
 
             <h1
-              className="text-4xl sm:text-6xl font-semibold tracking-tight leading-[1.04]"
+              className="text-4xl sm:text-6xl font-semibold tracking-[-0.03em] leading-[1.02]"
               style={{ color: "var(--fg)" }}
             >
               A language model you can open up.
             </h1>
 
-            <p className="text-base leading-relaxed max-w-xl" style={{ color: "var(--fg-muted)" }}>
+            <p className="text-[15.5px] leading-relaxed max-w-lg" style={{ color: "var(--fg-muted)" }}>
               Trained from scratch on{" "}
               <a
                 href="https://github.com/karpathy/nanochat"
@@ -66,16 +66,16 @@ export default function HomePage() {
               >
                 karpathy/nanochat
               </a>{" "}
-              (MIT), paired with an assistant for dated news, verified math, chemistry, and cited references.
+              (MIT), paired with a 3-pane research workbench for web citations, verified math, chemistry, and local documents.
             </p>
 
             <div className="flex flex-wrap items-center gap-5 pt-1">
               <Link
                 href="/assistant"
-                className="press-btn inline-flex items-center justify-center px-5 py-2.5 text-sm font-medium rounded-sm"
+                className="press-btn inline-flex items-center justify-center px-5 py-2.5 text-sm font-medium"
                 style={{ backgroundColor: "var(--action)", color: "var(--action-fg)" }}
               >
-                Ask Assistant
+                Open Workbench
               </Link>
               <Link
                 href="/chat"
@@ -87,8 +87,8 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="md:col-span-4 flex md:justify-end">
-            <ShipmentLogoPlate />
+          <div className="lg:col-span-6">
+            <ShipmentHero3D variant="vessel" className="w-full h-[310px] sm:h-[380px] lg:h-[420px]" />
           </div>
         </section>
 
