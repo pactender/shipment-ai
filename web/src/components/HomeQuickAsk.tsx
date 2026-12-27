@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { IconArrowUp, IconCheck, IconCopy, IconGlobe, IconTerminal } from "./Icons";
+import { SeasonalTrim } from "./SeasonalTrim";
 
 export function HomeQuickAsk() {
   const router = useRouter();
@@ -16,33 +17,37 @@ export function HomeQuickAsk() {
   }
 
   return (
-    <form
-      onSubmit={onSubmit}
-      className="composer-card flex items-center gap-2.5 px-3.5 py-2.5 w-full"
-    >
-      <span className="shrink-0 pl-0.5" style={{ color: "var(--data-teal-text)" }}>
-        <IconGlobe size={16} />
-      </span>
-      <input
-        type="text"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder="Ask anything right here..."
-        aria-label="Ask Shipment AI"
-        maxLength={400}
-        className="flex-1 min-w-0 bg-transparent text-[14.5px] focus:outline-none py-1"
-        style={{ color: "var(--fg)" }}
-      />
-      <button
-        type="submit"
-        disabled={!q.trim()}
-        aria-label="Open answer in Assistant"
-        className="press-btn inline-flex items-center justify-center w-9 h-9 rounded-xl cursor-pointer shrink-0"
-        style={{ backgroundColor: "var(--action)", color: "var(--action-fg)" }}
+    <div className="w-full">
+      <SeasonalTrim />
+      <form
+        onSubmit={onSubmit}
+        className="composer-card flex items-center gap-2.5 px-3.5 py-2.5 w-full border-2 manga-shadow"
+        style={{ borderColor: "var(--ink-frame)" }}
       >
-        <IconArrowUp size={16} />
-      </button>
-    </form>
+        <span className="shrink-0 pl-0.5" style={{ color: "var(--data-teal-text)" }}>
+          <IconGlobe size={16} />
+        </span>
+        <input
+          type="text"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Ask anything right here..."
+          aria-label="Ask Shipment AI"
+          maxLength={400}
+          className="flex-1 min-w-0 bg-transparent text-[14.5px] focus:outline-none py-1"
+          style={{ color: "var(--fg)" }}
+        />
+        <button
+          type="submit"
+          disabled={!q.trim()}
+          aria-label="Open answer in Assistant"
+          className="manga-btn inline-flex items-center justify-center w-9 h-9 rounded-xl cursor-pointer shrink-0"
+          style={{ backgroundColor: "var(--action)", color: "var(--action-fg)" }}
+        >
+          <IconArrowUp size={16} />
+        </button>
+      </form>
+    </div>
   );
 }
 

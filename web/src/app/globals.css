@@ -38,6 +38,8 @@
   --err-bg: #f4ebf9;
   --err-fg: #4a1c69;
   --ring-soft: rgba(36, 35, 90, 0.08);
+  --ink-frame: #171426;
+  --manga-offset: #171426;
 }
 
 html.dark {
@@ -70,6 +72,8 @@ html.dark {
   --err-bg: #2a1d3d;
   --err-fg: #f0dffb;
   --ring-soft: rgba(246, 243, 234, 0.06);
+  --ink-frame: #f6f3ea;
+  --manga-offset: #3bb0c4;
 }
 
 * {
@@ -89,6 +93,32 @@ body {
 
 .font-mono-data {
   font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+.font-display {
+  font-family: var(--font-archivo-black), var(--font-space-grotesk), system-ui, sans-serif;
+}
+
+/* Crisp flat comic/manga offset shadow (no blur, no gradients) */
+.manga-shadow {
+  box-shadow: 5px 5px 0 var(--manga-offset);
+}
+.manga-btn {
+  border: 2px solid var(--ink-frame);
+  box-shadow: 3px 3px 0 var(--manga-offset);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease, background-color 140ms ease;
+}
+.manga-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--manga-offset);
+}
+.manga-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--manga-offset);
+}
+.manga-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 /* Light plate exclusively for logo mark */

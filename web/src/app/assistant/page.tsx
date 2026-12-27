@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ShipmentMark } from "@/components/ShipmentBrand";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { SeasonalTrim, detectSeason, SEASON_META } from "@/components/SeasonalTrim";
 import { AnswerRenderer, type SourceItem } from "@/components/AnswerRenderer";
 import {
   IconArrowRight,
@@ -179,6 +180,8 @@ export default function AssistantPage() {
   const [useSympy, setUseSympy] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
   const [showAttach, setShowAttach] = useState(false);
+  const [seasonalEnabled, setSeasonalEnabled] = useState(true);
+  const currentSeason = useMemo(() => detectSeason(), []);
 
   // Provider config (API keys stay in RAM only)
   const [selectedProvider, setSelectedProvider] = useState("auto");
@@ -242,6 +245,12 @@ export default function AssistantPage() {
 
   useEffect(() => {
     setSessions(loadSessions());
+    try {
+      const savedSeasonal = window.localStorage.getItem("shipment-seasonal-trim");
+      if (savedSeasonal === "off") setSeasonalEnabled(false);
+    } catch {
+      // ignore storage errors
+    }
     setHydrated(true);
     void refreshStatus();
   }, []);
@@ -633,7 +642,9 @@ export default function AssistantPage() {
           </div>
         ) : null}
 
-        <form onSubmit={handleSubmit} className="composer-card p-3 sm:p-3.5 space-y-2.5">
+        <div className="w-full">
+          <SeasonalTrim enabled={seasonalEnabled} seasonOverride={currentSeason} />
+          <form onSubmit={handleSubmit} className="composer-card border-2 p-3 sm:p-3.5 space-y-2.5" style={{ borderColor: "var(--ink-frame)" }}>
           <textarea
             ref={inputRef}
             rows={isEmpty ? 2 : 1}
@@ -723,14 +734,15 @@ export default function AssistantPage() {
                 type="submit"
                 disabled={!!busy || !question.trim()}
                 aria-label="Send message"
-                className="press-btn inline-flex items-center justify-center w-8 h-8 rounded-xl cursor-pointer shrink-0"
+                className="manga-btn inline-flex items-center justify-center w-8 h-8 rounded-xl cursor-pointer shrink-0"
                 style={{ backgroundColor: "var(--action)", color: "var(--action-fg)" }}
               >
                 <IconArrowUp size={16} />
               </button>
             </div>
           </div>
-        </form>
+          </form>
+        </div>
       </div>
     );
   }
@@ -860,10 +872,10 @@ export default function AssistantPage() {
             className="flex-1 min-w-0 flex items-center gap-2.5 px-2 py-1.5 rounded-xl text-left transition-colors hover:bg-[var(--surface-subtle)] cursor-pointer"
           >
             <span
-              className="w-7 h-7 rounded-full inline-flex items-center justify-center shrink-0 text-[11px] font-semibold"
-              style={{ backgroundColor: "var(--navy)", color: "#f6f3ea" }}
+              className="w-8 h-8 rounded-full overflow-hidden border inline-flex items-center justify-center shrink-0"
+              style={{ borderColor: "var(--ink-frame)", backgroundColor: "#24235a" }}
             >
-              AI
+              <img src="/assets/ambassador.png" alt="Shipment AI" className="w-full h-full object-cover object-top scale-[1.55] translate-y-1.5" />
             </span>
             <span className="min-w-0 flex-1 leading-tight">
               <span className="block text-[12px] font-medium truncate" style={{ color: "var(--fg)" }}>
@@ -1261,6 +1273,31 @@ export default function AssistantPage() {
                   />
                 </div>
               </div>
+              <div className="flex items-center justify-between pt-2 border-t" style={{ borderColor: "var(--rule)" }}>
+                <span style={{ color: "var(--fg-muted)" }}>
+                  Seasonal chatbox trim ({SEASON_META[currentSeason].label})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !seasonalEnabled;
+                    setSeasonalEnabled(next);
+                    try {
+                      window.localStorage.setItem("shipment-seasonal-trim", next ? "on" : "off");
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                  aria-pressed={seasonalEnabled}
+                  className="pill-btn !py-1 !px-3 !text-[11px] cursor-pointer"
+                  style={{
+                    borderColor: seasonalEnabled ? "var(--data-teal-bar)" : undefined,
+                    color: seasonalEnabled ? "var(--fg)" : "var(--fg-muted)",
+                  }}
+                >
+                  {seasonalEnabled ? "On" : "Off"}
+                </button>
+              </div>
             </div>
           </div>
         ) : null}
@@ -1280,12 +1317,21 @@ export default function AssistantPage() {
               ) : null}
 
               <div className="flex items-center justify-center gap-3.5 text-center">
-                <ShipmentSailEmblem size={42} className="shrink-0" />
+                <div
+                  className="w-12 h-12 rounded-2xl border-2 overflow-hidden shrink-0"
+                  style={{ borderColor: "var(--ink-frame)", backgroundColor: "#24235a" }}
+                >
+                  <img
+                    src="/assets/ambassador.png"
+                    alt="Shipment AI mascot"
+                    className="w-full h-full object-cover object-top scale-[1.8] translate-y-2.5"
+                  />
+                </div>
                 <h1
-                  className="text-3xl sm:text-[38px] font-medium tracking-[-0.025em] leading-tight"
+                  className="font-display text-2xl sm:text-[34px] uppercase tracking-[-0.02em] leading-tight"
                   style={{ color: "var(--fg)" }}
                 >
-                  How can I help today?
+                  How can I help?
                 </h1>
               </div>
 

@@ -1,6 +1,7 @@
 /**
- * Razor-sharp inline vector brand marks (zero rasterization, crisp at any zoom or DPR).
- * Wordmark renders with the real self-hosted Space Grotesk & JetBrains Mono webfonts.
+ * Razor-sharp manga-inked crest brand mark (crisp at every zoom or DPR).
+ * Bold ink outlines, stitched sail seam details, whipping pennant, and sweeping hull.
+ * Wordmark renders with real Space Grotesk & JetBrains Mono webfonts.
  */
 
 export function ShipmentMark({ size = 28, className = "" }: { size?: number; className?: string }) {
@@ -15,36 +16,65 @@ export function ShipmentMark({ size = 28, className = "" }: { size?: number; cla
       aria-label="Shipment AI"
       className={className}
     >
-      {/* Minimal geometric origami prow & branching probability sails */}
-      <polygon points="32,7 32,41 13,41" fill="#3bb0c4" />
-      <polygon points="35,15 52,41 35,41" fill="#8a3db8" />
-      <polygon points="8,45 56,45 47,55 17,55" fill="#24235a" />
-      <line x1="12" y1="59" x2="52" y2="59" stroke="#24235a" strokeWidth="2.5" strokeLinecap="square" />
-      <rect x="30.5" y="7" width="3" height="36" fill="#24235a" />
-      <circle cx="32" cy="7" r="2.75" fill="#3bb0c4" />
+      {/* Subtle tilted ink emblem ring */}
+      <circle cx="32" cy="32" r="29" fill="#f6f3ea" stroke="#171426" strokeWidth="2.8" />
+      <circle cx="32" cy="32" r="24.5" fill="none" stroke="#24235a" strokeWidth="1.2" strokeDasharray="3 4" />
+
+      {/* Whipping top pennant */}
+      <path
+        d="M32 10 Q24 9 19 12.5 L22.5 14.5 Q27 12.5 32 13.5 Z"
+        fill="#3bb0c4"
+        stroke="#171426"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+
+      {/* Swept billowing sails with bold ink outlines & stitched ticks */}
+      <path
+        d="M33 12 Q47 23 47 40 L33 40 Z"
+        fill="#3bb0c4"
+        stroke="#171426"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
+      <path d="M36 28 L44 27 M36 34 L45 33" stroke="#171426" strokeWidth="1.2" strokeDasharray="2 2" strokeLinecap="round" />
+
+      <path
+        d="M30 18 Q18 27 18 40 L30 40 Z"
+        fill="#8a3db8"
+        stroke="#171426"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+      />
+      <path d="M21 34 L27 33" stroke="#f6f3ea" strokeWidth="1.2" strokeDasharray="2 2" strokeLinecap="round" />
+
+      {/* Crisp central mast */}
+      <path d="M31.5 10 V43" stroke="#171426" strokeWidth="2.6" strokeLinecap="round" />
+
+      {/* Sharp faceted hull with offset ink stripe */}
+      <path
+        d="M11 43 H53 L46.5 51.5 H17.5 Z"
+        fill="#24235a"
+        stroke="#171426"
+        strokeWidth="2.3"
+        strokeLinejoin="round"
+      />
+      <path d="M16 47 H48" stroke="#3bb0c4" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   );
 }
 
 export function ShipmentLogoPlate() {
   return (
-    <div className="logo-plate px-8 py-6 flex flex-col items-center justify-center gap-3 w-full max-w-[280px] select-none">
+    <div className="logo-plate px-7 py-6 flex flex-col items-center justify-center gap-3 w-full max-w-[260px] select-none border-2" style={{ borderColor: "#171426" }}>
       <ShipmentMark size={104} className="block" />
-      <div className="w-full max-w-[168px] h-px" style={{ backgroundColor: "#24235a" }} />
-      <div className="flex flex-col items-center gap-0.5 leading-none">
-        <span
-          className="text-[24px] font-bold tracking-[-0.03em]"
-          style={{ color: "#171426", fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}
-        >
-          SHIPMENT <span style={{ color: "#2d63c4" }}>AI</span>
-        </span>
-        <span
-          className="font-mono-data text-[9px] font-medium uppercase tracking-[0.2em]"
-          style={{ color: "#524e63" }}
-        >
-          Glass Box · Assistant
-        </span>
-      </div>
+      <div className="w-full max-w-[168px] h-[2px]" style={{ backgroundColor: "#171426" }} />
+      <span
+        className="text-[24px] font-bold tracking-[-0.04em] leading-none"
+        style={{ color: "#171426", fontFamily: "var(--font-space-grotesk), system-ui, sans-serif" }}
+      >
+        SHIPMENT <span style={{ color: "#2d63c4" }}>AI</span>
+      </span>
     </div>
   );
 }
