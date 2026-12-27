@@ -1,18 +1,19 @@
 @import "tailwindcss";
 
 /*
- * Shipment AI — Editorial Technical Monograph System
- * Quiet, flat, hairline-ruled layout inspired by print manuals and Bell Labs sheets.
- * No drop shadows, no gradients, no amber, no sparkles, no emoji, no pill soup.
- * Palette strictly follows AGENTS.md (WCAG AA light & dark).
+ * Shipment AI — Swiss Technical Monograph & Instrument Workbench
+ * Inspired by Braun / Distill.pub / Tufte Marginalia / precision lab instruments.
+ * Strictly flat: zero gradients, zero drop shadows, zero amber, zero sparkles, zero emoji.
+ * Brand palette strictly follows AGENTS.md with WCAG AA contrast across light & dark.
  */
 
 :root {
   --bg: #f6f3ea;            /* paper */
-  --surface: #fbf9f2;       /* subtle lifted sheet */
-  --surface-subtle: #ede8dc;/* quiet tint */
-  --rule: #d4ccba;          /* hairline divider */
-  --rule-strong: #24235a;   /* navy structural rule */
+  --surface: #fbf9f2;       /* primary lifted sheet */
+  --surface-subtle: #ede8dc;/* rail / active tint */
+  --surface-rail: #f1ede2;  /* quiet workbench side rail */
+  --rule: #d5cebe;          /* crisp hairline */
+  --rule-strong: #24235a;   /* navy structural datum rule */
   --fg: #171426;            /* ink */
   --fg-muted: #524e63;      /* >= 6.8:1 on #f6f3ea */
   --navy: #24235a;
@@ -30,6 +31,7 @@
   --data-purple-bar: #8a3db8;
   --data-purple-text: #8a3db8; /* 5.50:1 on #f6f3ea */
 
+  --cite-highlight-bg: #e4f1f4;
   --err-border: #8a3db8;
   --err-bg: #f4ebf9;
   --err-fg: #4a1c69;
@@ -37,12 +39,13 @@
 
 html.dark {
   --bg: #171426;            /* ink */
-  --surface: #1d1a30;
-  --surface-subtle: #24235a;/* navy */
-  --rule: #343154;
+  --surface: #1e1a31;       /* crisp sheet above ink */
+  --surface-subtle: #252242;/* quiet tint */
+  --surface-rail: #131020;  /* recessed side rail for architectural depth without shadows */
+  --rule: #2e2a4b;
   --rule-strong: #6fa3f2;
   --fg: #f6f3ea;            /* paper */
-  --fg-muted: #cac4d8;      /* >= 8.5:1 on #171426 */
+  --fg-muted: #beb8cf;      /* >= 7.6:1 on #171426 */
   --navy: #24235a;
 
   /* Blue — actions ONLY (WCAG AA on dark) */
@@ -58,6 +61,7 @@ html.dark {
   --data-purple-bar: #b67ce0;
   --data-purple-text: #b67ce0; /* 5.97:1 on #171426 */
 
+  --cite-highlight-bg: #1b2d38;
   --err-border: #b67ce0;
   --err-bg: #2a1d3d;
   --err-fg: #f0dffb;
@@ -85,27 +89,67 @@ body {
 /* Clean light surface exclusively for supplied SVG logos */
 .logo-plate {
   background-color: #f6f3ea;
-  border: 1px solid #d4ccba;
+  border: 1px solid #d5cebe;
 }
 
-/* Signature quiet detent press (no cartoon offset shadows) */
+/* Quiet architectural scrollbars */
+.rail-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.rail-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.rail-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--rule);
+}
+
+/* Precision detent press */
 .press-btn {
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease, background-color 140ms ease;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease, background-color 150ms ease, border-color 150ms ease;
 }
 .press-btn:hover:not(:disabled) {
-  opacity: 0.9;
+  opacity: 0.88;
 }
 .press-btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.975);
 }
 .press-btn:disabled {
-  opacity: 0.4;
+  opacity: 0.38;
   cursor: not-allowed;
+}
+
+/* Tactile flat icon button */
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--rule);
+  background-color: transparent;
+  color: var(--fg-muted);
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.tool-btn:hover:not(:disabled) {
+  color: var(--fg);
+  border-color: var(--rule-strong);
+  background-color: var(--surface);
+}
+.tool-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.tool-btn[data-active="true"] {
+  color: var(--fg);
+  background-color: var(--surface-subtle);
+  border-color: var(--rule-strong);
 }
 
 /* Quiet editorial row hover */
 .index-row {
-  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1), background-color 170ms ease;
+  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1), background-color 170ms ease, border-color 170ms ease;
 }
 .index-row:hover {
   background-color: var(--surface);
@@ -115,11 +159,24 @@ body {
   transform: translateX(1px);
 }
 
+/* Citation card inside live right evidence rail */
+.evidence-row {
+  border-left: 2px solid transparent;
+  transition: background-color 170ms ease, border-color 170ms ease, transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.evidence-row:hover {
+  background-color: var(--surface);
+}
+.evidence-row[data-highlighted="true"] {
+  background-color: var(--cite-highlight-bg);
+  border-left-color: var(--data-teal-bar);
+}
+
 /* Subtle nav underline transition */
 .nav-link {
   position: relative;
   padding-bottom: 2px;
-  transition: opacity 150ms ease;
+  transition: opacity 150ms ease, color 150ms ease;
 }
 .nav-link:hover {
   opacity: 0.72;
@@ -137,43 +194,25 @@ body {
 }
 
 @keyframes rule-draw {
-  from {
-    transform: scaleX(0);
-    opacity: 0.4;
-  }
-  to {
-    transform: scaleX(1);
-    opacity: 1;
-  }
+  from { transform: scaleX(0); opacity: 0.4; }
+  to { transform: scaleX(1); opacity: 1; }
 }
 
 /* Content arrival — transform + opacity only, 180-220 ms */
 @keyframes settle-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .page-settle {
-  animation: settle-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: settle-in 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .panel-reveal {
-  animation: settle-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: settle-in 175ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes token-ink-in {
-  from {
-    opacity: 0;
-    transform: translateY(2px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 .token-ink {
   animation: token-ink-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -181,22 +220,16 @@ body {
 
 /* Minimal 3-bar pulse while working (pure opacity + scaleY) */
 @keyframes meter-bar {
-  0%, 100% {
-    opacity: 0.25;
-    transform: scaleY(0.5);
-  }
-  50% {
-    opacity: 1;
-    transform: scaleY(1);
-  }
+  0%, 100% { opacity: 0.25; transform: scaleY(0.45); }
+  50% { opacity: 1; transform: scaleY(1); }
 }
 .meter-bar {
   display: inline-block;
-  width: 2px;
-  height: 10px;
+  width: 2.5px;
+  height: 11px;
   background-color: var(--data-teal-bar);
   transform-origin: bottom;
-  animation: meter-bar 800ms ease-in-out infinite;
+  animation: meter-bar 820ms ease-in-out infinite;
 }
 .meter-bar:nth-child(2) {
   animation-delay: 140ms;
@@ -204,6 +237,33 @@ body {
 }
 .meter-bar:nth-child(3) {
   animation-delay: 280ms;
+}
+
+/* Inline citation index badge */
+.cite-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.15rem;
+  padding: 0 0.28rem;
+  margin: 0 0.12rem;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  vertical-align: 0.08em;
+  border: 1px solid var(--rule);
+  background-color: var(--surface-subtle);
+  color: var(--data-teal-text);
+  cursor: pointer;
+  transition: transform 150ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.cite-chip:hover,
+.cite-chip[data-active="true"] {
+  border-color: var(--data-teal-bar);
+  background-color: var(--data-teal-bar);
+  color: #171426;
 }
 
 /* Focus outline */
@@ -224,9 +284,9 @@ input[type="range"].control-range {
 input[type="range"].control-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
+  width: 11px;
+  height: 11px;
+  border-radius: 0;
   background: var(--action);
   cursor: pointer;
   transition: transform 140ms ease;
@@ -235,10 +295,10 @@ input[type="range"].control-range::-webkit-slider-thumb:active {
   transform: scale(0.85);
 }
 input[type="range"].control-range::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
   border: none;
-  border-radius: 50%;
+  border-radius: 0;
   background: var(--action);
   cursor: pointer;
 }
@@ -246,46 +306,38 @@ input[type="range"].control-range::-moz-range-thumb {
 /* Clean file chooser styled as a subtle flat button */
 input[type="file"].file-clean::file-selector-button {
   margin-right: 0.75rem;
-  padding: 0.38rem 0.75rem;
+  padding: 0.36rem 0.7rem;
   border: 1px solid var(--rule-strong);
-  border-radius: 2px;
+  border-radius: 0;
   background-color: transparent;
   color: var(--action-text);
-  font-family: var(--font-space-grotesk), system-ui, sans-serif;
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
+  font-size: 11px;
   cursor: pointer;
   transition: transform 140ms ease, opacity 140ms ease;
 }
 input[type="file"].file-clean::file-selector-button:hover {
   opacity: 0.75;
 }
-input[type="file"].file-clean::file-selector-button:active {
-  transform: scale(0.97);
-}
 
 /* Progress hairline for interactive walkthrough reel */
 @keyframes reel-progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
-/* Stagger helpers for intentional section arrival (150-240 ms) */
+/* Stagger helpers (150-240 ms) */
 .stagger-1 { animation-delay: 0ms; }
-.stagger-2 { animation-delay: 50ms; }
-.stagger-3 { animation-delay: 100ms; }
-.stagger-4 { animation-delay: 150ms; }
+.stagger-2 { animation-delay: 45ms; }
+.stagger-3 { animation-delay: 90ms; }
+.stagger-4 { animation-delay: 135ms; }
 
-/* Hairline chip buttons (starter prompts, filter tabs) */
+/* Hairline square chip buttons */
 .chip-btn {
   border: 1px solid var(--rule);
   background-color: var(--surface);
   color: var(--fg);
-  border-radius: 2px;
+  border-radius: 0;
   transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 150ms ease,
     background-color 150ms ease,
@@ -297,7 +349,7 @@ input[type="file"].file-clean::file-selector-button:active {
   transform: translateY(-1px);
 }
 .chip-btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.985);
 }
 
 /* Reduced motion */

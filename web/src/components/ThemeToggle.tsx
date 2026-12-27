@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { IconMoon, IconSun } from "./Icons";
 
 export function ThemeToggle() {
   const [dark, setDark] = useState(false);
@@ -25,14 +26,15 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-      className="press-btn font-mono-data text-[11px] px-2 py-0.5 border cursor-pointer"
+      title={dark ? "Light theme" : "Dark theme"}
+      className="press-btn inline-flex items-center justify-center w-7 h-7 border cursor-pointer shrink-0"
       style={{
         borderColor: "var(--rule)",
         color: "var(--fg-muted)",
         backgroundColor: "transparent",
       }}
     >
-      {dark ? "Light" : "Dark"}
+      {dark ? <IconSun size={13} /> : <IconMoon size={13} />}
     </button>
   );
 }
