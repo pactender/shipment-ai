@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, JetBrains_Mono, Archivo_Black } from "next/font/google";
+import { Space_Grotesk, JetBrains_Mono, Anton } from "next/font/google";
 import "./globals.css";
 import { InkChartCanvas } from "@/components/InkChartCanvas";
 
@@ -17,10 +17,10 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const archivoBlack = Archivo_Black({
+const anton = Anton({
   subsets: ["latin"],
   weight: ["400"],
-  variable: "--font-archivo-black",
+  variable: "--font-anton",
   display: "swap",
 });
 
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} ${archivoBlack.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} ${anton.variable}`} suppressHydrationWarning>
       <body className="antialiased">
         {/* Respect saved theme before paint without external scripts */}
         <script

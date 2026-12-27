@@ -148,7 +148,7 @@ export function ShipActionMotion({ className = "" }: { className?: string }) {
       ctx.translate(x - (1 - slide) * 24, y);
       ctx.rotate(angle);
       const fontSize = Math.max(12, Math.min(20, width * 0.022));
-      ctx.font = `900 ${fontSize}px 'Archivo Black', 'Space Grotesk', system-ui, sans-serif`;
+      ctx.font = `900 ${fontSize}px 'Anton', 'Space Grotesk', system-ui, sans-serif`;
       const tw = ctx.measureText(text).width;
       const pw = 16;
       const ph = 8;
@@ -472,7 +472,7 @@ export function ShipActionMotion({ className = "" }: { className?: string }) {
       ctx.translate(width * 0.07, height * 0.44);
       ctx.scale(1.16 - 0.16 * slam, 1.16 - 0.16 * slam);
       ctx.rotate(-0.04);
-      ctx.font = `900 ${titleSize}px 'Archivo Black', 'Space Grotesk', system-ui, sans-serif`;
+      ctx.font = `900 ${titleSize}px 'Anton', 'Space Grotesk', system-ui, sans-serif`;
       // Bold offset ink shadow
       ctx.fillStyle = c.ink;
       ctx.fillText("SHIPMENT", 6, 6);

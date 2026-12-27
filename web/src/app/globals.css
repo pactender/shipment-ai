@@ -96,7 +96,14 @@ body {
 }
 
 .font-display {
-  font-family: var(--font-archivo-black), var(--font-space-grotesk), system-ui, sans-serif;
+  font-family: var(--font-anton), var(--font-space-grotesk), system-ui, sans-serif;
+  letter-spacing: 0.01em;
+}
+
+/* Stitched comic tag / badge */
+.manga-tag {
+  border: 2px solid var(--ink-frame);
+  box-shadow: 2px 2px 0 var(--manga-offset);
 }
 
 /* Crisp flat comic/manga offset shadow (no blur, no gradients) */
