@@ -146,7 +146,7 @@
 
   <!-- Clean solid action badge matching live domain -->
   <rect x="444" y="362" width="392" height="40" rx="20" fill="#3f7ee8"/>
-  <text x="640" y="387" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', Menlo, monospace" font-size="14" font-weight="700" fill="#171426">shipment-ai.pages.dev</text>
+  <text x="640" y="387" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', Menlo, monospace" font-size="14" font-weight="700" fill="#171426">shipment-ai.glassbox-lab-ai.workers.dev</text>
 
   <!-- Quiet footer spec line -->
   <text x="640" y="476" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', Menlo, monospace" font-size="11.5" letter-spacing="1.6" fill="#cac4d8">OPEN SOURCE · MIT · CLOUDFLARE EDGE + FASTAPI + PYTORCH</text>

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 
-const LIVE_ORIGIN = "https://shipment-ai.pages.dev";
+const LIVE_ORIGIN = "https://shipment-ai.glassbox-lab-ai.workers.dev";
 
 const INSTALL_COMMANDS = [
   {
@@ -28,12 +28,14 @@ const INSTALL_COMMANDS = [
 ];
 
 const SLASH_COMMANDS = [
-  ["/search <query>", "HTTPS-only DuckDuckGo search with ranked source links"],
-  ["/solve <expr>", "Safe math, quadratic roots, and molar mass (full SymPy on local backend)"],
+  ["/new", "Start a fresh chat (clears conversation history)"],
+  ["/focus concise|balanced|detailed", "Switch reply length and detail"],
+  ["/search <query>", "HTTPS web search (Tavily or free multi-source fallback)"],
+  ["/solve <expr>", "Exact math, quadratic roots, and molar mass (full SymPy on local backend)"],
   ["/file <path>", "Upload and index a local file (up to 100 MB on self-hosted backend)"],
   ["/url <https://...>", "Fetch and index a public URL (SSRF-protected on self-hosted backend)"],
   ["/mode assistant|lab", "Switch between Assistant Mode and Glass Box Lab"],
-  ["/provider <name>", "openrouter, gemini, groq, deepseek, qwen, nvidia, or zero_key_local"],
+  ["/provider <name>", "auto, workers_ai, openrouter, gemini, groq, deepseek, qwen, nvidia, or zero_key_local"],
   ["/model <id>", "Override model ID (free or paid)"],
   ["/temp <0.0-2.0>", "Adjust sampling temperature"],
   ["/probs on|off", "Show inline token probabilities in Lab Mode"],
@@ -148,11 +150,12 @@ export default function CliPage() {
           <pre
             className="font-mono-data text-xs leading-6 overflow-x-auto p-4 border rounded-sm"
             style={{ borderColor: "var(--rule)", backgroundColor: "var(--surface)", color: "var(--fg)" }}
-          >{`shipment                                          # interactive REPL
-shipment "Who is Elon Musk?"                      # assistant + HTTPS DuckDuckGo links
-shipment --solve "molar mass Ca(OH)2"             # chemistry molar mass
+          >{`shipment                                          # interactive multi-turn REPL
+shipment "latest AI news 2026"                    # Tavily / HTTPS web search + citations
+shipment --focus concise "explain transformers"   # reply length: concise | balanced | detailed
+shipment --solve "molar mass Ca(OH)2"             # exact chemistry molar mass
 shipment --solve "x^2 - 5x + 6 = 0"               # quadratic solver
-shipment --search "Newton laws of motion"         # safe HTTPS web search
+shipment --search "best Elden Ring builds"        # HTTPS web search
 shipment --server http://127.0.0.1:8000 --lab     # connect to local nanochat Lab`}</pre>
         </section>
 

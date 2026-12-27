@@ -1,11 +1,11 @@
-# Shipment AI CLI — Transparent Windows Installer (PowerShell)
+﻿# Shipment AI CLI — Transparent Windows Installer (PowerShell)
 # Plain-text, auditable, user-scope only (NO admin rights, NO telemetry, NO registry hacks).
 # Usage:
-#   irm "https://shipment-ai.pages.dev/install/install.ps1" | iex
+#   irm "https://shipment-ai.glassbox-lab-ai.workers.dev/install/install.ps1" | iex
 
 $ErrorActionPreference = "Stop"
 
-$DefaultServer = if ($env:SHIPMENT_SERVER_URL) { $env:SHIPMENT_SERVER_URL } else { "https://shipment-ai.pages.dev" }
+$DefaultServer = if ($env:SHIPMENT_SERVER_URL) { $env:SHIPMENT_SERVER_URL } else { "https://shipment-ai.glassbox-lab-ai.workers.dev" }
 $InstallDir = Join-Path $HOME ".shipment-ai"
 $VenvDir = Join-Path $InstallDir "venv"
 $BinDir = Join-Path $InstallDir "bin"

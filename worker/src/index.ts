@@ -870,7 +870,7 @@ async function fetchWikiSummary(query: string): Promise<{ title: string; extract
   // Use full-text Wikipedia search (NOT prefix opensearch!) so "Microsoft ceo" resolves to "Satya Nadella" instead of "Microsoft Copilot"
   const sUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(entity)}&srlimit=3&utf8=1&format=json`;
   const sResp = await fetch(sUrl, {
-    headers: { Accept: "application/json", "User-Agent": "ShipmentAI/0.2 (https://shipment-ai.pages.dev)" },
+    headers: { Accept: "application/json", "User-Agent": "ShipmentAI/0.2 (https://shipment-ai.glassbox-lab-ai.workers.dev)" },
     signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
   });
   if (!sResp.ok) return null;
@@ -882,7 +882,7 @@ async function fetchWikiSummary(query: string): Promise<{ title: string; extract
 
   const sumUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(top.title.replace(/ /g, "_"))}`;
   const r = await fetch(sumUrl, {
-    headers: { Accept: "application/json", "User-Agent": "ShipmentAI/0.2 (https://shipment-ai.pages.dev)" },
+    headers: { Accept: "application/json", "User-Agent": "ShipmentAI/0.2 (https://shipment-ai.glassbox-lab-ai.workers.dev)" },
     signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
   });
   if (!r.ok) return null;
@@ -939,7 +939,7 @@ async function fetchStackExchange(query: string): Promise<SearchHit[]> {
   const q = extractCoreEntity(query) || query;
   const u = `https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=${encodeURIComponent(q)}&site=${site}&pagesize=4`;
   const r = await fetch(u, {
-    headers: { Accept: "application/json", "User-Agent": "ShipmentAI/0.2 (https://shipment-ai.pages.dev)" },
+    headers: { Accept: "application/json", "User-Agent": "ShipmentAI/0.2 (https://shipment-ai.glassbox-lab-ai.workers.dev)" },
     signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
   });
   if (!r.ok) return [];
@@ -1141,7 +1141,7 @@ async function fetchWikipediaSearch(query: string): Promise<SearchHit[]> {
   const entity = extractCoreEntity(query) || query;
   const u = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(entity)}&srlimit=5&utf8=1&format=json`;
   const r = await fetch(u, {
-    headers: { Accept: "application/json", "User-Agent": "ShipmentAI/0.2 (https://shipment-ai.pages.dev)" },
+    headers: { Accept: "application/json", "User-Agent": "ShipmentAI/0.2 (https://shipment-ai.glassbox-lab-ai.workers.dev)" },
     signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
   });
   if (!r.ok) return [];

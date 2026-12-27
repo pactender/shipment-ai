@@ -18,7 +18,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://shipment-ai.pages.dev"),
+  metadataBase: new URL("https://shipment-ai.glassbox-lab-ai.workers.dev"),
   title: "Shipment AI — Glass Box Language Model & Research Assistant",
   description:
     "Inspect token probabilities and reply branching on a from-scratch karpathy/nanochat model, or search dated news, verified math, chemistry, and documents. Not a logistics product.",

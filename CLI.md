@@ -11,12 +11,12 @@ Run Shipment AI directly from Windows PowerShell, macOS Terminal, or Linux bash.
 
 ### Windows (PowerShell)
 ```powershell
-irm "https://shipment-ai.pages.dev/install/install.ps1" | iex
+irm "https://shipment-ai.glassbox-lab-ai.workers.dev/install/install.ps1" | iex
 ```
 
 ### macOS / Linux
 ```bash
-curl -fsSL "https://shipment-ai.pages.dev/install/install.sh" | bash
+curl -fsSL "https://shipment-ai.glassbox-lab-ai.workers.dev/install/install.sh" | bash
 ```
 
 ### From a Local Clone
@@ -45,8 +45,10 @@ shipment --server http://127.0.0.1:8000 --lab --probs "Who are you?"
 | Command | Action |
 | --- | --- |
 | `/help` | Show command guide |
+| `/new` | Start a new chat (clears conversation history) |
 | `/mode assistant\|lab` | Switch between Assistant Mode and Glass Box Lab |
-| `/search <query>` | Safest-HTTPS DuckDuckGo search with ranked source links |
+| `/focus concise\|balanced\|detailed` | Adjust reply length and detail |
+| `/search <query>` | HTTPS web search (Tavily or free multi-source fallback) |
 | `/solve <expr>` | Math, quadratic roots, and molar mass (full SymPy on local backend) |
 | `/file <path>` | Upload and index a local file (up to 100 MB on self-hosted backend) |
 | `/url <https://...>` | Fetch and index a public URL (SSRF-protected on self-hosted backend) |

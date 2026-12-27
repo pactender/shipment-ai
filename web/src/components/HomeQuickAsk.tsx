@@ -47,8 +47,8 @@ export function HomeQuickAsk() {
 }
 
 const INSTALL_CMDS = {
-  ps: { label: "Windows", cmd: "irm https://shipment-ai.pages.dev/install/install.ps1 | iex" },
-  sh: { label: "macOS / Linux", cmd: "curl -fsSL https://shipment-ai.pages.dev/install/install.sh | sh" },
+  ps: { label: "Windows", cmd: "irm https://shipment-ai.glassbox-lab-ai.workers.dev/install/install.ps1 | iex" },
+  sh: { label: "macOS / Linux", cmd: "curl -fsSL https://shipment-ai.glassbox-lab-ai.workers.dev/install/install.sh | bash" },
 } as const;
 
 export function HomeCliSnippet() {

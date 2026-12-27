@@ -1,11 +1,12 @@
 """Shipment AI interactive terminal CLI (pure Python + httpx; zero telemetry, no admin rights).
 
 Supports:
-- One-shot prompts: `shipment "Who is Elon Musk?"`
-- Direct math/physics/chemistry check: `shipment --solve "diff(sin(x)*x^2, x)"`
-- Direct safe HTTPS DuckDuckGo search: `shipment --search "Newton laws of motion"`
+- One-shot prompts: `shipment "latest AI news 2026"`
+- Direct math/physics/chemistry check: `shipment --solve "molar mass Ca(OH)2"`
+- Direct HTTPS web search (Tavily + multi-source fallback): `shipment --search "best Elden Ring builds"`
+- Reply depth control: `shipment --focus concise|balanced|detailed "..."`
 - Glass Box Lab streaming with inline token probs: `shipment --lab "Who are you?"`
-- Full interactive REPL: `shipment` (with /help, /mode, /search, /solve, /file, /url, /provider, /model, /temp, /key, /status, /clear, /quit)
+- Full multi-turn interactive REPL: `shipment` (/help, /mode, /focus, /search, /solve, /new, /file, /url, /provider, /model, /temp, /key, /status, /clear, /quit)
 
 No PC info is collected or transmitted. Session API keys stay in RAM only.
 """
@@ -22,7 +23,10 @@ from typing import Any
 
 import httpx
 
-DEFAULT_SERVER = os.environ.get("SHIPMENT_SERVER_URL", "https://shipment-ai.pages.dev").rstrip("/")
+DEFAULT_SERVER = os.environ.get(
+    "SHIPMENT_SERVER_URL",
+    "https://shipment-ai.glassbox-lab-ai.workers.dev",
+).rstrip("/")
 
 
 def _enable_windows_ansi() -> bool:
@@ -70,57 +74,73 @@ def bold(t: str) -> str:
     return _c("1", t)
 
 
-def print_banner(server: str, mode: str, provider_label: str) -> None:
+def print_banner(server: str, mode: str, provider_label: str, search_engine: str) -> None:
     print()
-    print(f"  {bold('SHIPMENT AI')}  {muted('v0.2.0 Â· Terminal Client (not a logistics product)')}")
+    print(f"  {bold('SHIPMENT AI')}  {muted('v0.3.0 · Terminal Client (not a logistics product)')}")
     print(f"  {muted('Server:')} {server}")
-    print(f"  {muted('Mode:')}   {teal(mode)}  {muted('Â·')}  {purple(provider_label)}")
-    print(f"  {muted('Type /help for commands, /quit to exit.')}")
+    print(f"  {muted('Mode:')}   {teal(mode)}  {muted('·')}  {purple(provider_label)}")
+    if search_engine:
+        eng = "Tavily Search" if search_engine == "tavily" else "Multi-source HTTPS"
+        print(f"  {muted('Search:')} {teal(eng)}")
+    print(f"  {muted('Type /help for commands, /new to reset chat, /quit to exit.')}")
     print()
 
 
 def print_help() -> None:
     rows = [
         ("/help", "Show this command guide"),
+        ("/new", "Start a fresh conversation (clears chat history)"),
         ("/mode assistant|lab", "Switch between Assistant Mode and Glass Box Lab"),
-        ("/search <query>", "Safest-HTTPS DuckDuckGo search with source links"),
-        ("/solve <expr>", "Verify math, physics, or chemistry with SymPy"),
-        ("/file <path>", "Upload & index a local file (up to 100 MB)"),
-        ("/url <https://...>", "Fetch & index a public URL (SSRF-protected)"),
+        ("/focus concise|balanced|detailed", "Adjust reply length and detail"),
+        ("/search <query>", "HTTPS web search (Tavily or free multi-source fallback)"),
+        ("/solve <expr>", "Verify math, physics, or chemistry (full SymPy on local backend)"),
+        ("/file <path>", "Upload & index a local file (up to 100 MB on self-hosted backend)"),
+        ("/url <https://...>", "Fetch & index a public URL (SSRF-protected on self-hosted backend)"),
         ("/docs", "List indexed documents on the server"),
-        ("/provider <name>", "auto | zero_key_local | openrouter | gemini | groq | deepseek | qwen | nvidia"),
-        ("/model <id>", "Set model ID (e.g. nvidia/nemotron-3-ultra-550b-a55b:free)"),
+        ("/provider <name>", "auto | workers_ai | zero_key_local | openrouter | gemini | groq | deepseek | qwen | nvidia"),
+        ("/model <id>", "Set model ID override"),
         ("/temp <0.0-2.0>", "Set generation temperature"),
         ("/probs on|off", "Toggle inline token probability readout in Lab Mode"),
         ("/key", "Enter session API key (hidden input, RAM only)"),
-        ("/status", "Show server health & active provider"),
+        ("/status", "Show server health, search engine & active provider"),
         ("/clear", "Clear screen"),
         ("/quit", "Exit cleanly"),
     ]
     print()
     for cmd, desc in rows:
-        print(f"  {teal(cmd.ljust(22))} {desc}")
+        print(f"  {teal(cmd.ljust(34))} {desc}")
     print()
 
 
 class Session:
-    def __init__(self, server: str, mode: str = "assistant"):
+    def __init__(self, server: str, mode: str = "assistant", focus_mode: str = "balanced"):
         self.server = server.rstrip("/")
         self.mode = mode
+        self.focus_mode = focus_mode if focus_mode in ("concise", "balanced", "detailed") else "balanced"
         self.provider = "auto"
         self.model: str | None = None
-        self.temperature = 0.4
-        self.max_tokens = 1024
+        self.temperature = 0.35
+        self.max_tokens = 900
         self.use_web = True
         self.use_sympy = True
         self.show_probs = False
         self.session_key: str | None = None
+        self.history: list[dict[str, str]] = []
 
     def _headers(self) -> dict[str, str]:
         h = {"Content-Type": "application/json"}
         if self.session_key:
             h["X-Provider-Api-Key"] = self.session_key
         return h
+
+    def _extract_detail(self, r: httpx.Response) -> str:
+        try:
+            data = r.json()
+            if isinstance(data, dict) and data.get("detail"):
+                return str(data["detail"])
+        except Exception:
+            pass
+        return (r.text or f"HTTP {r.status_code}").strip()[:300]
 
     def status(self) -> dict[str, Any]:
         with httpx.Client(timeout=15.0) as client:
@@ -130,12 +150,16 @@ class Session:
 
     def solve(self, expr: str) -> None:
         with httpx.Client(timeout=20.0) as client:
-            r = client.post(f"{self.server}/v1/assistant/solve", json={"expression": expr}, headers=self._headers())
+            r = client.post(
+                f"{self.server}/v1/assistant/solve",
+                json={"expression": expr},
+                headers=self._headers(),
+            )
         if r.status_code >= 400:
-            print(f"  {purple('Error:')} {r.json().get('detail', r.text)}")
+            print(f"  {purple('Error:')} {self._extract_detail(r)}")
             return
         d = r.json()
-        print(f"\n  {teal('SymPy Â· ' + d.get('kind', 'result'))}  {muted(d.get('input', ''))}")
+        print(f"\n  {teal('Exact · ' + d.get('kind', 'result'))}  {muted(d.get('input', ''))}")
         print(f"  {bold(str(d.get('exact', '')))}")
         if d.get("numeric") is not None and str(d.get("numeric")) != str(d.get("exact")):
             print(f"  {muted('Numeric:')} {d['numeric']}")
@@ -156,7 +180,7 @@ class Session:
         with p.open("rb") as f, httpx.Client(timeout=120.0) as client:
             r = client.post(f"{self.server}/v1/assistant/upload", files={"file": (p.name, f)})
         if r.status_code >= 400:
-            print(f"  {purple('Error:')} {r.json().get('detail', r.text)}")
+            print(f"  {purple('Error:')} {self._extract_detail(r)}")
             return
         d = r.json()
         print(f"  {teal('Indexed')} {d['filename']} ({d['chunks']} chunks)\n")
@@ -164,9 +188,13 @@ class Session:
     def fetch_url(self, url: str) -> None:
         print(f"  {muted('Fetching URL safely...')}")
         with httpx.Client(timeout=25.0) as client:
-            r = client.post(f"{self.server}/v1/assistant/url", json={"url": url}, headers=self._headers())
+            r = client.post(
+                f"{self.server}/v1/assistant/url",
+                json={"url": url},
+                headers=self._headers(),
+            )
         if r.status_code >= 400:
-            print(f"  {purple('Error:')} {r.json().get('detail', r.text)}")
+            print(f"  {purple('Error:')} {self._extract_detail(r)}")
             return
         d = r.json()
         print(f"  {teal('Indexed URL')} {d['url']} ({d['chunks']} chunks)\n")
@@ -184,32 +212,41 @@ class Session:
             print(f"  {teal(d['doc_id'])}  {d['filename']}  {muted(str(d['chunks']) + ' chunks')}")
         print()
 
-    def ask_assistant(self, question: str, force_web: bool | None = None, force_sympy: bool | None = None) -> None:
+    def ask_assistant(
+        self,
+        question: str,
+        force_web: bool | None = None,
+        force_sympy: bool | None = None,
+    ) -> None:
+        target_max = 420 if self.focus_mode == "concise" else (1400 if self.focus_mode == "detailed" else self.max_tokens)
         payload = {
             "question": question,
             "use_web_search": self.use_web if force_web is None else force_web,
             "use_sympy": self.use_sympy if force_sympy is None else force_sympy,
-            "web_max_results": 5,
+            "web_max_results": 10,
             "top_k": 4,
             "provider": self.provider,
             "model": self.model,
             "temperature": self.temperature,
-            "max_tokens": self.max_tokens,
+            "max_tokens": target_max,
+            "focus_mode": self.focus_mode,
+            "history": self.history[-6:],
         }
-        with httpx.Client(timeout=60.0) as client:
-            r = client.post(f"{self.server}/v1/assistant/chat", json=payload, headers=self._headers())
+        try:
+            with httpx.Client(timeout=60.0) as client:
+                r = client.post(f"{self.server}/v1/assistant/chat", json=payload, headers=self._headers())
+        except httpx.TimeoutException:
+            print(f"\n  {purple('Timeout:')} Request took too long. Try again or use --focus concise.\n")
+            return
         if r.status_code >= 400:
-            try:
-                detail = r.json().get("detail", r.text)
-            except Exception:
-                detail = r.text
-            print(f"\n  {purple('Error:')} {detail}\n")
+            print(f"\n  {purple('Error:')} {self._extract_detail(r)}\n")
             return
         d = r.json()
+        answer_text = d.get("answer") or ""
         print()
         stem = d.get("stem_result")
         if stem and stem.get("ok"):
-            print(f"  {teal('SymPy Â· ' + stem['kind'])}: {bold(str(stem['exact']))}")
+            print(f"  {teal('Exact · ' + stem['kind'])}: {bold(str(stem['exact']))}")
             if stem.get("steps"):
                 print(f"  {muted(stem['steps'])}")
             print()
@@ -217,25 +254,39 @@ class Session:
         prov_label = d.get("provider", {}).get("label", "assistant")
         print(f"  {muted(prov_label)}")
         print()
-        for line in (d.get("answer") or "").splitlines():
+        for line in answer_text.splitlines():
             print(f"  {line}")
         print()
 
+        # Save turn to local multi-turn history (last 6 messages, capped cleanly)
+        self.history.append({"role": "user", "content": question[:400]})
+        self.history.append({"role": "assistant", "content": answer_text[:400]})
+        self.history = self.history[-6:]
+
         web_results = d.get("web_results") or []
         if web_results:
-            print(f"  {teal('Web sources (HTTPS only):')}")
-            for w in web_results:
+            print(f"  {teal('Sources (HTTPS only):')}")
+            for idx, w in enumerate(web_results, start=1):
+                cit = w.get("citation_index", idx)
                 label = w.get("safety_label", "HTTPS")
-                print(f"    - {bold(w['location'])}  {purple('[' + label + ']')}")
-                print(f"      {blue(w['url'])}")
+                pub = f" · {w['published_at']}" if w.get("published_at") else ""
+                print(f"    {teal(f'[{cit}]')} {bold(w['location'])}  {muted(w.get('source', '') + pub)}  {purple('[' + label + ']')}")
+                print(f"        {blue(w['url'])}")
             print()
 
         citations = d.get("citations") or []
         if citations:
             print(f"  {purple('Document citations:')}")
             for c in citations:
-                print(f"    - {teal(c['source'] + ' Â· ' + c['location'])}  {muted('BM25 ' + str(c['score']))}")
+                print(f"    - {teal(c['source'] + ' · ' + c['location'])}  {muted('BM25 ' + str(c['score']))}")
                 print(f"      {c['text'][:200]}...")
+            print()
+
+        follow_ups = d.get("follow_ups") or []
+        if follow_ups:
+            print(f"  {muted('Follow-ups:')}")
+            for fq in follow_ups[:3]:
+                print(f"    {muted('→')} {fq}")
             print()
 
     def ask_lab(self, prompt: str) -> None:
@@ -247,7 +298,7 @@ class Session:
             "seed": 42,
         }
         print()
-        print(f"  {muted('Lab Mode (local nanochat weights â€” no external API)')}")
+        print(f"  {muted('Lab Mode (local nanochat weights — no external API)')}")
         print("  ", end="", flush=True)
         ev_name = ""
         try:
@@ -255,7 +306,11 @@ class Session:
                 with client.stream("POST", f"{self.server}/v1/chat/stream", json=payload) as r:
                     if r.status_code >= 400:
                         body = r.read().decode("utf-8", errors="replace")
-                        print(f"\n  {purple('Error:')} {body}\n")
+                        try:
+                            detail = json.loads(body).get("detail", body)
+                        except Exception:
+                            detail = body
+                        print(f"\n  {purple('Error:')} {detail}\n")
                         return
                     for line in r.iter_lines():
                         if line.startswith("event: "):
@@ -275,7 +330,7 @@ class Session:
                             elif ev_name == "done":
                                 tps = data.get("tok_per_s", "")
                                 ct = data.get("completion_tokens", 0)
-                                print(f"\n\n  {muted(f'{ct} tok Â· {tps} tok/s')}\n")
+                                print(f"\n\n  {muted(f'{ct} tok · {tps} tok/s')}\n")
                             elif ev_name == "error":
                                 print(f"\n  {purple('Error:')} {data.get('message')}\n")
         except KeyboardInterrupt:
@@ -292,6 +347,9 @@ def handle_slash(sess: Session, line: str) -> bool:
         return False
     if cmd == "/help":
         print_help()
+    elif cmd == "/new":
+        sess.history.clear()
+        print(f"  {teal('Started new chat.')}\n")
     elif cmd == "/clear":
         os.system("cls" if os.name == "nt" else "clear")
     elif cmd == "/mode":
@@ -300,6 +358,12 @@ def handle_slash(sess: Session, line: str) -> bool:
             print(f"  {teal('Mode:')} {sess.mode}\n")
         else:
             print(f"  {muted('Usage: /mode assistant|lab')}\n")
+    elif cmd == "/focus":
+        if arg in ("concise", "balanced", "detailed"):
+            sess.focus_mode = arg
+            print(f"  {teal('Focus:')} {sess.focus_mode}\n")
+        else:
+            print(f"  {muted('Usage: /focus concise|balanced|detailed')}\n")
     elif cmd == "/search":
         if arg:
             sess.ask_assistant(arg, force_web=True, force_sympy=False)
@@ -323,7 +387,7 @@ def handle_slash(sess: Session, line: str) -> bool:
     elif cmd == "/docs":
         sess.list_docs()
     elif cmd == "/provider":
-        valid = {"auto", "zero_key_local", "openrouter", "gemini", "groq", "deepseek", "qwen", "nvidia"}
+        valid = {"auto", "workers_ai", "zero_key_local", "openrouter", "gemini", "groq", "deepseek", "qwen", "nvidia"}
         if arg in valid:
             sess.provider = arg
             print(f"  {teal('Provider:')} {arg}\n")
@@ -338,7 +402,7 @@ def handle_slash(sess: Session, line: str) -> bool:
             if not (0.0 <= val <= 2.0):
                 raise ValueError
             sess.temperature = val
-            print(f"  {teal('Temperature:')} {sess.temperature:.1f}\n")
+            print(f"  {teal('Temperature:')} {sess.temperature:.2f}\n")
         except ValueError:
             print(f"  {muted('Usage: /temp <0.0-2.0>')}\n")
     elif cmd == "/probs":
@@ -353,10 +417,12 @@ def handle_slash(sess: Session, line: str) -> bool:
             print()
     elif cmd == "/status":
         st = sess.status()
-        print(f"\n  {muted('Status:')}   {teal(st.get('status', 'unknown'))}")
-        print(f"  {muted('Lab model:')} {st.get('model_tag') or 'disabled on server'}")
-        print(f"  {muted('Provider:')} {st.get('assistant_provider', {}).get('label', 'unknown')}")
-        print(f"  {muted('Docs:')}     {st.get('indexed_docs', 0)}\n")
+        print(f"\n  {muted('Status:')}    {teal(st.get('status', 'unknown'))}")
+        print(f"  {muted('Search:')}    {st.get('search_engine', 'multi_source_free')}")
+        print(f"  {muted('Focus:')}     {sess.focus_mode}")
+        print(f"  {muted('Lab model:')} {st.get('model_tag') or 'offline on public edge'}")
+        print(f"  {muted('Provider:')}  {st.get('assistant_provider', {}).get('label', 'unknown')}")
+        print(f"  {muted('Docs:')}      {st.get('indexed_docs', 0)}\n")
     else:
         print(f"  {purple('Unknown command:')} {cmd}  {muted('(type /help)')}\n")
     return True
@@ -371,14 +437,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--server", default=DEFAULT_SERVER, help="Shipment AI API URL")
     parser.add_argument("--lab", action="store_true", help="Use Glass Box Lab (local nanochat weights)")
     parser.add_argument("--probs", action="store_true", help="Show inline token probabilities in Lab Mode")
-    parser.add_argument("--search", dest="search_q", help="Run safest-HTTPS DuckDuckGo search")
-    parser.add_argument("--solve", dest="solve_expr", help="Verify math/physics/chemistry with SymPy")
+    parser.add_argument("--search", dest="search_q", help="Run HTTPS web search")
+    parser.add_argument("--solve", dest="solve_expr", help="Verify math/physics/chemistry")
+    parser.add_argument("--focus", choices=["concise", "balanced", "detailed"], default="balanced", help="Reply length")
     parser.add_argument("--provider", default="auto", help="Provider name for Assistant Mode")
     parser.add_argument("--model", default=None, help="Model ID override")
-    parser.add_argument("--temp", type=float, default=0.4, help="Sampling temperature (0.0-2.0)")
+    parser.add_argument("--temp", type=float, default=0.35, help="Sampling temperature (0.0-2.0)")
     args = parser.parse_args(argv)
 
-    sess = Session(server=args.server, mode="lab" if args.lab else "assistant")
+    sess = Session(server=args.server, mode="lab" if args.lab else "assistant", focus_mode=args.focus)
     sess.show_probs = args.probs
     sess.provider = args.provider
     sess.model = args.model
@@ -407,12 +474,14 @@ def main(argv: list[str] | None = None) -> int:
 
     # Interactive REPL
     prov_label = "connecting..."
+    search_engine = ""
     try:
         st = sess.status()
         prov_label = st.get("assistant_provider", {}).get("label", "unknown")
+        search_engine = st.get("search_engine", "")
     except Exception:
-        prov_label = "server offline â€” start API or pass --server URL"
-    print_banner(sess.server, sess.mode, prov_label)
+        prov_label = "server offline — check connection or pass --server URL"
+    print_banner(sess.server, sess.mode, prov_label, search_engine)
 
     while True:
         try:
