@@ -666,7 +666,7 @@ function stripTags(s: string): string {
 
 export function extractCoreEntity(query: string): string {
   return query
-    .replace(/^(?:who\s+is|who\s+was|what\s+is\s+the|what\s+is|what\s+are|what\s+was|how\s+does|how\s+do|how\s+is|why\s+does|why\s+do|tell\s+me\s+about|explain|define|overview\s+of|latest\s+(?:news\s+)?(?:on|about|in)?|recent\s+(?:news\s+)?(?:on|about|in)?|breaking\s+(?:news\s+)?(?:on|about|in)?|top\s+(?:news\s+)?(?:on|about|in)?)\s+/i, "")
+    .replace(/^(?:who\s+is|who\s+was|what\s+is\s+the|what\s+is|what\s+are|what\s+was|how\s+does|how\s+do|how\s+is|why\s+does|why\s+do|tell\s+me\s+about|explain|define|overview\s+of|(?:latest|recent|breaking|top)\s+(?:news\s+)?(?:(?:on|about|in)\s+)?)/i, "")
     .replace(/\s+(?:work|works|working|happen|happens|and\s+what\s+(?:is\s+|are\s+)?(?:he|she|they|it)\s+doing.*|in\s+20\d{2}.*|in\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+20\d{2}.*|today.*|now.*|currently.*|latest\s+news.*|recent\s+news.*|news\s+20\d{2}.*)$/i, "")
     .replace(/[?!.]+$/, "")
     .trim();
