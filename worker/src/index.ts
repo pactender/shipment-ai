@@ -17,6 +17,7 @@
 
 export interface Env {
   ASSETS: { fetch(req: Request): Promise<Response> };
+  AI?: { run(model: string, input: Record<string, unknown>): Promise<Record<string, unknown>> };
   OPENROUTER_API_KEY?: string;
   GEMINI_API_KEY?: string;
   GROQ_API_KEY?: string;
@@ -24,6 +25,15 @@ export interface Env {
   DASHSCOPE_API_KEY?: string;
   NVIDIA_API_KEY?: string;
 }
+
+const DEFAULT_WORKERS_AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const WORKERS_AI_PRESETS: Array<{ id: string; label: string }> = [
+  { id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", label: "Llama 3.3 70B Fast (free tier)" },
+  { id: "@cf/meta/llama-4-scout-17b-16e-instruct", label: "Llama 4 Scout 17B (free tier)" },
+  { id: "@cf/google/gemma-4-26b-a4b-it", label: "Gemma 4 26B (free tier)" },
+  { id: "@cf/qwen/qwen3.8-27b", label: "Qwen 3.8 27B (free tier)" },
+];
+const ALLOWED_WORKERS_AI_MODELS = new Set(WORKERS_AI_PRESETS.map((p) => p.id));
 
 const MAX_QUESTION_CHARS = 8000;
 const MAX_EXPR_CHARS = 160;
@@ -845,9 +855,14 @@ function detectStackSite(query: string): string | null {
   return null;
 }
 
+function shouldSkipWikiSummary(query: string): boolean {
+  if (isNewsIntent(query)) return true;
+  return /\b(?:best|top\s+\d*|builds?|guides?|walkthrough|tier\s+list|review|reviews|vs\.?|versus|compare|comparison|how\s+to|where\s+to|recommend|alternatives?|release\s+date|patch\s+notes?|tips|tricks|settings|fix|error|bug|price|cost|buy)\b/i.test(query);
+}
+
 async function fetchWikiSummary(query: string): Promise<{ title: string; extract: string; url: string; hit: SearchHit | null } | null> {
-  // Never run encyclopedic lookup for pure news-headline queries
-  if (isNewsIntent(query)) return null;
+  // Skip encyclopedic summary for news, rankings, guides, builds, comparisons, and troubleshooting
+  if (shouldSkipWikiSummary(query)) return null;
   const entity = extractCoreEntity(query);
   if (!entity || entity.length < 2 || entity.length > 80) return null;
 
@@ -1226,7 +1241,10 @@ async function ddgSearchEdge(
     if (finalRef.length + finalNews.length >= maxResults) break;
   }
 
-  const combined = [...finalNews, ...finalRef].slice(0, maxResults);
+  const combined = [...finalNews, ...finalRef].slice(0, maxResults).map((item, idx) => ({
+    ...item,
+    citation_index: idx + 1,
+  }));
   if (combined.length > 0) {
     return {
       ok: true,
@@ -1245,6 +1263,84 @@ async function ddgSearchEdge(
   };
 }
 
+function buildGroundedPrompt(
+  question: string,
+  stem: Record<string, unknown> | null,
+  webSummary: string | null,
+  webSummaryTitle: string | null,
+  webResults: Array<Record<string, unknown>>,
+): { system: string; user: string } {
+  const system = [
+    "You are Shipment AI Assistant Mode — a grounded, accurate, Google AI Mode / Perplexity-style answer engine.",
+    "Rules:",
+    "1. Lead immediately with a direct, accurate 1-2 sentence answer to the user's exact question. Zero preamble or filler (no 'Sure!', 'Great question!', etc.).",
+    "2. Organize details cleanly with short plain headings or '- ' bullet points tailored to the query (e.g. steps for math/science, build archetypes for gaming, latest dated highlights + context for news/people, clear explanation + example for concepts).",
+    "3. Cite ONLY the numbered sources provided in context using inline bracket numbers like [1], [2], [3]. NEVER invent URLs, citation numbers, dates, prices, or facts not supported by the context or well-established textbook facts.",
+    "4. If a VERIFIED RESULT from the deterministic math/chemistry solver is provided, treat that exact number/expression as ground truth and explain the steps cleanly.",
+    "5. Do NOT output raw URLs, HTML tags, or markdown tables. Keep prose sharp, accurate, and readable.",
+    "6. At the very end, output the exact marker <<<FOLLOW_UPS>>> on its own line followed by 3 short, specific follow-up questions (one per line, no numbering or bullets).",
+  ].join("\n");
+
+  const blocks: string[] = [];
+  if (stem && stem.ok) {
+    blocks.push(
+      `VERIFIED DETERMINISTIC RESULT (ground truth):\nKind: ${stem.kind}\nInput: ${stem.input}\nExact Answer: ${stem.exact}${stem.steps ? `\nSteps: ${stem.steps}` : ""}`,
+    );
+  }
+  if (webSummary) {
+    blocks.push(`REFERENCE OVERVIEW (${webSummaryTitle || "Wikipedia"}):\n${webSummary.slice(0, 1200)}`);
+  }
+  if (webResults.length > 0) {
+    const srcLines = webResults.slice(0, 12).map((w) => {
+      const idx = w.citation_index ?? "";
+      const date = w.published_at ? ` · ${w.published_at}` : "";
+      const cat = w.category === "recent" ? "recent news" : String(w.safety_label || "reference");
+      return `[${idx}] (${cat}${date} · ${w.source}) ${w.location} — ${String(w.text || "").slice(0, 220)}`;
+    });
+    blocks.push(`RETRIEVED HTTPS SOURCES:\n${srcLines.join("\n")}`);
+  }
+  blocks.push(`USER QUESTION:\n${question}`);
+  return { system, user: blocks.join("\n\n") };
+}
+
+function splitFollowUps(rawText: string, maxCitations: number): { answer: string; followUps: string[] } {
+  const marker = "<<<FOLLOW_UPS>>>";
+  const parts = rawText.split(marker);
+  let answer = (parts[0] || "").trim();
+  // Strip any stray out-of-range citation numbers like [99] so inline links always match real sources
+  if (maxCitations === 0) {
+    answer = answer.replace(/\s*\[\d+\]/g, "").trim();
+  } else {
+    answer = answer.replace(/\[(\d+)\]/g, (m, num) => {
+      const n = parseInt(num, 10);
+      return n >= 1 && n <= maxCitations ? m : "";
+    });
+  }
+  const followUps: string[] = [];
+  if (parts.length > 1) {
+    for (const line of parts[1].split("\n")) {
+      const clean = line.replace(/^[\s\-•*\d.)]+/, "").trim();
+      if (clean.length >= 6 && clean.length <= 120) followUps.push(clean);
+      if (followUps.length >= 3) break;
+    }
+  }
+  return { answer, followUps };
+}
+
+function defaultFollowUps(query: string): string[] {
+  const entity = extractCoreEntity(query);
+  if (!entity || entity.length < 2 || entity.length > 50) return [];
+  if (isGamingQuery(query)) {
+    return [`${entity} beginner tips`, `${entity} latest patch notes`, `${entity} best weapons or setup`];
+  }
+  return [`${entity} latest news 2026`, `How does ${entity} work?`, `${entity} key facts and history`];
+}
+
+function workersAiLabel(model: string): string {
+  const preset = WORKERS_AI_PRESETS.find((p) => p.id === model);
+  return preset ? `Cloudflare Workers AI · ${preset.label}` : `Cloudflare Workers AI · ${model} (free tier)`;
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -1258,16 +1354,24 @@ export default {
     }
 
     if (path === "/healthz") {
+      const hasAi = Boolean(env.AI);
       return jsonResp({
         status: "ok",
         lab_model_loaded: false,
         runtime: "cloudflare-workers-edge",
-        assistant_provider: {
-          mode: "zero_key_local",
-          label: "Edge tools (DuckDuckGo + safe math/chem + BYO API)",
-          external_api: false,
-          configured: true,
-        },
+        assistant_provider: hasAi
+          ? {
+              mode: "workers_ai",
+              label: workersAiLabel(DEFAULT_WORKERS_AI_MODEL),
+              external_api: true,
+              configured: true,
+            }
+          : {
+              mode: "zero_key_local",
+              label: "Zero-key (News + Reference + Math/Chem)",
+              external_api: false,
+              configured: true,
+            },
         indexed_docs: 0,
       });
     }
@@ -1305,10 +1409,23 @@ export default {
     }
 
     if (path === "/v1/assistant/status") {
+      const hasAi = Boolean(env.AI);
       const catalog = [
+        ...(hasAi
+          ? [
+              {
+                id: "workers_ai",
+                label: "Cloudflare Workers AI (free tier)",
+                env_key: null,
+                env_configured: true,
+                default_model: DEFAULT_WORKERS_AI_MODEL,
+                presets: WORKERS_AI_PRESETS,
+              },
+            ]
+          : []),
         {
           id: "zero_key_local",
-          label: "Zero-key (DuckDuckGo + Math/Chem)",
+          label: "Zero-key (Sources + Math/Chem only)",
           env_key: null,
           env_configured: true,
           default_model: "edge-tools",
@@ -1324,12 +1441,19 @@ export default {
         })),
       ];
       return jsonResp({
-        provider: {
-          mode: "zero_key_local",
-          label: "Zero-key (DuckDuckGo + Math/Chem)",
-          external_api: false,
-          configured: true,
-        },
+        provider: hasAi
+          ? {
+              mode: "workers_ai",
+              label: workersAiLabel(DEFAULT_WORKERS_AI_MODEL),
+              external_api: true,
+              configured: true,
+            }
+          : {
+              mode: "zero_key_local",
+              label: "Zero-key (News + Reference + Math/Chem)",
+              external_api: false,
+              configured: true,
+            },
         providers: catalog,
         max_upload_mb: 100,
         docs: [],
@@ -1419,13 +1543,90 @@ export default {
       const sessionKey = (request.headers.get("x-provider-api-key") || "").trim();
       const reqProv = typeof body.provider === "string" ? body.provider.toLowerCase().trim() : "auto";
       const chosenId =
-        reqProv in PROVIDERS
-          ? reqProv
-          : reqProv === "auto"
-            ? Object.keys(PROVIDERS).find((k) => Boolean(env[PROVIDERS[k].envKey])) || "zero_key_local"
-            : "zero_key_local";
+        reqProv === "zero_key_local"
+          ? "zero_key_local"
+          : reqProv === "workers_ai"
+            ? env.AI
+              ? "workers_ai"
+              : "zero_key_local"
+            : reqProv in PROVIDERS
+              ? reqProv
+              : reqProv === "auto"
+                ? Object.keys(PROVIDERS).find((k) => Boolean(env[PROVIDERS[k].envKey])) ||
+                  (env.AI ? "workers_ai" : "zero_key_local")
+                : env.AI
+                  ? "workers_ai"
+                  : "zero_key_local";
 
-      if (chosenId !== "zero_key_local" && chosenId in PROVIDERS) {
+      // Instant deterministic responses for greetings/identity (saves free AI neurons)
+      if (convReply && chosenId !== "zero_key_local" && !(chosenId in PROVIDERS)) {
+        return jsonResp({
+          answer: convReply,
+          provider: {
+            mode: env.AI ? "workers_ai" : "zero_key_local",
+            label: env.AI ? workersAiLabel(DEFAULT_WORKERS_AI_MODEL) : "Zero-key (News + Reference + Math/Chem)",
+            external_api: Boolean(env.AI),
+            configured: true,
+          },
+          stem_result: null,
+          citations: [],
+          web_results: [],
+          follow_ups: [
+            "Who is Narendra Modi and what is he doing in 2026?",
+            "best Elden Ring builds",
+            "solve 3*x^2 - 12 = 0",
+          ],
+          web_error: null,
+        });
+      }
+
+      const temp = clamp(Number(body.temperature ?? 0.35), 0, 2);
+      const maxTokens = Math.floor(clamp(Number(body.max_tokens ?? 900), 128, 4096));
+
+      // Built-in free-tier Cloudflare Workers AI grounded synthesis (zero user key required!)
+      if (chosenId === "workers_ai" && env.AI) {
+        const rawModel = typeof body.model === "string" ? body.model.trim() : "";
+        const model = ALLOWED_WORKERS_AI_MODELS.has(rawModel) ? rawModel : DEFAULT_WORKERS_AI_MODEL;
+        const { system, user } = buildGroundedPrompt(question, stem, webSummary, webSummaryTitle, webResults);
+        try {
+          const aiOut = await env.AI.run(model, {
+            messages: [
+              { role: "system", content: system },
+              { role: "user", content: user },
+            ],
+            temperature: temp,
+            max_tokens: maxTokens,
+          });
+          const rawText = String(
+            aiOut.response ||
+              ((aiOut.choices as Array<{ message?: { content?: string } }> | undefined)?.[0]?.message?.content ?? ""),
+          ).trim();
+          if (rawText) {
+            const { answer, followUps } = splitFollowUps(rawText, webResults.length);
+            return jsonResp({
+              answer,
+              provider: {
+                mode: "workers_ai",
+                label: workersAiLabel(model),
+                external_api: true,
+                configured: true,
+              },
+              stem_result: stem,
+              citations: [],
+              web_results: webResults,
+              follow_ups: followUps.length > 0 ? followUps : defaultFollowUps(question),
+              web_error: webError,
+            });
+          }
+        } catch {
+          // Daily free quota or transient error — fall through cleanly to deterministic zero-key response
+          webError = webError
+            ? `${webError} · Workers AI unavailable right now; showing grounded excerpts.`
+            : "Workers AI free quota or service temporarily unavailable; showing grounded excerpts.";
+        }
+      }
+
+      if (chosenId !== "zero_key_local" && chosenId !== "workers_ai" && chosenId in PROVIDERS) {
         const spec = PROVIDERS[chosenId];
         const key = sessionKey || (env[spec.envKey] as string | undefined);
         if (!key) {
@@ -1441,24 +1642,7 @@ export default {
           return jsonResp({ detail: "Invalid model ID characters." }, 400);
         }
         const model = rawModel || spec.defaultModel;
-        const temp = clamp(Number(body.temperature ?? 0.4), 0, 2);
-        const maxTokens = Math.floor(clamp(Number(body.max_tokens ?? 1024), 1, 8192));
-
-        const sys =
-          "You are Shipment AI Assistant Mode. Give a clear, accurate, well-structured answer with sections: Overview, Recent Updates (with dates when provided), and Key Background. Cite sources inline as [source]. Never invent dates, URLs, or facts.";
-        const ctx: string[] = [];
-        if (stem && stem.ok) ctx.push(`VERIFIED RESULT: ${stem.input} => ${stem.exact}`);
-        if (webSummary) ctx.push(`REFERENCE SUMMARY (${webSummaryTitle || "Wikipedia"}): ${webSummary}`);
-        if (webResults.length > 0) {
-          ctx.push(
-            "VERIFIED HTTPS SOURCES:\n" +
-              webResults
-                .map((w) => `[${w.category}${w.published_at ? " · " + w.published_at : ""} · ${w.source}] ${w.location} — ${w.text} (${w.url})`)
-                .join("\n"),
-          );
-        }
-        ctx.push(`QUESTION:\n${question}`);
-        const prompt = ctx.join("\n\n");
+        const { system: sys, user: prompt } = buildGroundedPrompt(question, stem, webSummary, webSummaryTitle, webResults);
 
         try {
           if (chosenId === "gemini") {
@@ -1476,12 +1660,17 @@ export default {
             const gd = (await gr.json()) as {
               candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
             };
+            const { answer, followUps } = splitFollowUps(
+              gd.candidates?.[0]?.content?.parts?.[0]?.text || "",
+              webResults.length,
+            );
             return jsonResp({
-              answer: gd.candidates?.[0]?.content?.parts?.[0]?.text || "",
+              answer,
               provider: { mode: "gemini", label: `Google Gemini (${model})`, external_api: true, configured: true },
               stem_result: stem,
               citations: [],
               web_results: webResults,
+              follow_ups: followUps.length > 0 ? followUps : defaultFollowUps(question),
               web_error: webError,
             });
           }
@@ -1515,12 +1704,17 @@ export default {
             );
           }
           const od = (await or.json()) as { choices?: Array<{ message?: { content?: string } }> };
+          const { answer, followUps } = splitFollowUps(
+            od.choices?.[0]?.message?.content || "",
+            webResults.length,
+          );
           return jsonResp({
-            answer: od.choices?.[0]?.message?.content || "",
+            answer,
             provider: { mode: chosenId, label: `${spec.label} (${model})`, external_api: true, configured: true },
             stem_result: stem,
             citations: [],
             web_results: webResults,
+            follow_ups: followUps.length > 0 ? followUps : defaultFollowUps(question),
             web_error: webError,
           });
         } catch {
@@ -1556,25 +1750,21 @@ export default {
       if (recentHits.length > 0) {
         const bullets = recentHits.slice(0, 5).map((w) => {
           const dt = w.published_at ? ` (${w.published_at})` : "";
-          return `• ${w.location} — ${w.source}${dt}`;
+          const c = w.citation_index ? ` [${w.citation_index}]` : "";
+          return `- ${w.location} — ${w.source}${dt}${c}`;
         });
         sections.push(`Recent & updated highlights:\n${bullets.join("\n")}`);
       }
-      if (!webSummary && refHits.length > 0 && recentHits.length === 0) {
-        sections.push(
-          refHits
-            .slice(0, 3)
-            .map((w) => `${w.location}: ${w.text}`)
-            .join("\n\n"),
-        );
+      if (!webSummary && refHits.length > 0) {
+        const refBullets = refHits.slice(0, 4).map((w) => {
+          const c = w.citation_index ? ` [${w.citation_index}]` : "";
+          return `- ${w.location}: ${w.text}${c}`;
+        });
+        sections.push(`Key sources:\n${refBullets.join("\n")}`);
       }
       if (sections.length === 0) {
         sections.push(
-          "Zero-key edge mode active. Ask a factual question, try math/chemistry (e.g. solve 3*x^2 - 12 = 0, 15% of 240, molar mass Ca(OH)2), or connect a free API key in Provider & model settings.",
-        );
-      } else if (webResults.length > 0) {
-        sections.push(
-          `Browse all ${webResults.length} clickable HTTPS sources below (sorted into Recent & Updated and Reference & Background). Connect an OpenRouter, Gemini, Groq, DeepSeek, Qwen, or NVIDIA NIM key in settings for custom prose synthesis.`,
+          "Zero-key mode active. Ask a factual question, try math/chemistry (e.g. solve 3*x^2 - 12 = 0, 15% of 240, molar mass Ca(OH)2), or enable Cloudflare Workers AI / a free API key in Provider & model settings.",
         );
       }
       return jsonResp({
@@ -1588,6 +1778,7 @@ export default {
         stem_result: stem,
         citations: [],
         web_results: webResults,
+        follow_ups: defaultFollowUps(question),
         web_error: webError,
       });
     }

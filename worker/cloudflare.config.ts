@@ -9,6 +9,7 @@ export default defineConfig({
     workersDev: true,
     env: {
       ASSETS: bindings.assets(),
+      AI: bindings.ai({ dev: { remote: true } }),
     },
     assets: {
       htmlHandling: "auto-trailing-slash",

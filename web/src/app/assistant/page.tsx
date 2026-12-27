@@ -56,6 +56,7 @@ interface Citation {
 }
 
 interface WebResult {
+  citation_index?: number;
   source: string;
   location: string;
   url: string;
@@ -64,6 +65,120 @@ interface WebResult {
   safety_label?: string;
   category?: "recent" | "reference";
   published_at?: string;
+}
+
+/**
+ * Pure React safe inline citation & bold renderer (zero dangerouslySetInnerHTML).
+ * Turns [1], [2] into clickable source chips and **text** into <strong>.
+ */
+function renderInlineTokens(text: string, sources: WebResult[]) {
+  const parts = text.split(/(\[\d+\]|\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    const citMatch = /^\[(\d+)\]$/.exec(part);
+    if (citMatch) {
+      const n = parseInt(citMatch[1], 10);
+      const src = sources.find((s, i) => (s.citation_index ?? i + 1) === n);
+      if (src) {
+        return (
+          <a
+            key={idx}
+            href={src.url}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            title={`${src.location} (${src.source})`}
+            className="inline-flex items-center align-baseline font-mono-data text-[10px] font-semibold px-1 py-0 mx-0.5 border rounded-sm hover:opacity-80"
+            style={{
+              borderColor: "var(--rule-strong)",
+              color: "var(--action-text)",
+              backgroundColor: "var(--surface)",
+            }}
+          >
+            {n}
+          </a>
+        );
+      }
+      return null;
+    }
+    const boldMatch = /^\*\*([^*]+)\*\*$/.exec(part);
+    if (boldMatch) {
+      return (
+        <strong key={idx} className="font-semibold" style={{ color: "var(--fg)" }}>
+          {boldMatch[1]}
+        </strong>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
+function renderStructuredAnswer(answer: string, sources: WebResult[]) {
+  const blocks = answer.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
+  return (
+    <div className="space-y-4">
+      {blocks.map((block, bi) => {
+        const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+        const bulletLines = lines.filter((l) => /^[-•*]\s+/.test(l));
+        const numberedLines = lines.filter((l) => /^\d+\.\s+/.test(l));
+
+        if (bulletLines.length >= 2 || (lines.length === 1 && /^[-•*]\s+/.test(lines[0]))) {
+          const maybeHeading = !/^[-•*]\s+/.test(lines[0]) ? lines[0].replace(/:$/, "") : null;
+          const items = maybeHeading ? lines.slice(1) : lines;
+          return (
+            <div key={bi} className="space-y-2">
+              {maybeHeading ? (
+                <h3 className="text-xs font-mono-data uppercase tracking-wider" style={{ color: "var(--data-teal-text)" }}>
+                  {renderInlineTokens(maybeHeading, sources)}
+                </h3>
+              ) : null}
+              <ul className="space-y-1.5 pl-4 list-disc text-sm sm:text-[15px] leading-7" style={{ color: "var(--fg)" }}>
+                {items.map((item, ii) => (
+                  <li key={ii}>{renderInlineTokens(item.replace(/^[-•*]\s+/, ""), sources)}</li>
+                ))}
+              </ul>
+            </div>
+          );
+        }
+
+        if (numberedLines.length >= 2) {
+          const maybeHeading = !/^\d+\.\s+/.test(lines[0]) ? lines[0].replace(/:$/, "") : null;
+          const items = maybeHeading ? lines.slice(1) : lines;
+          return (
+            <div key={bi} className="space-y-2">
+              {maybeHeading ? (
+                <h3 className="text-xs font-mono-data uppercase tracking-wider" style={{ color: "var(--data-purple-text)" }}>
+                  {renderInlineTokens(maybeHeading, sources)}
+                </h3>
+              ) : null}
+              <ol className="space-y-1.5 pl-5 list-decimal text-sm sm:text-[15px] leading-7" style={{ color: "var(--fg)" }}>
+                {items.map((item, ii) => (
+                  <li key={ii}>{renderInlineTokens(item.replace(/^\d+\.\s+/, ""), sources)}</li>
+                ))}
+              </ol>
+            </div>
+          );
+        }
+
+        // Single short heading line
+        if (lines.length === 1 && lines[0].length <= 60 && (lines[0].endsWith(":") || lines[0].startsWith("#"))) {
+          return (
+            <h3
+              key={bi}
+              className="text-xs font-mono-data uppercase tracking-wider pt-1"
+              style={{ color: "var(--data-teal-text)" }}
+            >
+              {renderInlineTokens(lines[0].replace(/^#+\s*/, "").replace(/:$/, ""), sources)}
+            </h3>
+          );
+        }
+
+        return (
+          <p key={bi} className="text-sm sm:text-[15px] leading-7 break-words whitespace-pre-line" style={{ color: "var(--fg)" }}>
+            {renderInlineTokens(block, sources)}
+          </p>
+        );
+      })}
+    </div>
+  );
 }
 
 function tierTextColor(tier?: string) {
@@ -101,6 +216,7 @@ export default function AssistantPage() {
   const [stemResult, setStemResult] = useState<StemResult | null>(null);
   const [citations, setCitations] = useState<Citation[]>([]);
   const [webResults, setWebResults] = useState<WebResult[]>([]);
+  const [followUps, setFollowUps] = useState<string[]>([]);
   const [sourceFilter, setSourceFilter] = useState<"all" | "recent" | "reference">("all");
 
   async function refreshStatus() {
@@ -201,10 +317,10 @@ export default function AssistantPage() {
     }
   }
 
-  async function handleAsk(e: React.FormEvent) {
-    e.preventDefault();
-    const trimmed = question.trim();
+  async function runQuery(rawQuery: string) {
+    const trimmed = rawQuery.trim();
     if (!trimmed || busy) return;
+    setQuestion(trimmed);
     setBusy("ask");
     setErrorMsg(null);
     setWebError(null);
@@ -212,6 +328,7 @@ export default function AssistantPage() {
     setStemResult(null);
     setCitations([]);
     setWebResults([]);
+    setFollowUps([]);
     setSourceFilter("all");
     try {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -238,12 +355,18 @@ export default function AssistantPage() {
       setStemResult(data.stem_result);
       setCitations(data.citations ?? []);
       setWebResults(data.web_results ?? []);
+      setFollowUps(data.follow_ups ?? []);
       setWebError(data.web_error ?? null);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Request failed");
     } finally {
       setBusy(null);
     }
+  }
+
+  function handleAsk(e: React.FormEvent) {
+    e.preventDefault();
+    void runQuery(question);
   }
 
   return (
@@ -296,7 +419,7 @@ export default function AssistantPage() {
                   className="w-full border px-2.5 py-2 text-xs rounded-sm"
                   style={{ borderColor: "var(--rule)", backgroundColor: "var(--surface)", color: "var(--fg)" }}
                 >
-                  <option value="auto">Auto (first key in .env)</option>
+                  <option value="auto">Auto (Free Workers AI / first key in .env)</option>
                   {catalog.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.label}{p.env_configured && p.id !== "zero_key_local" ? " (configured)" : ""}
@@ -376,7 +499,7 @@ export default function AssistantPage() {
               </div>
             ) : null}
 
-            {selectedProvider !== "zero_key_local" && selectedProvider !== "auto" ? (
+            {selectedProvider !== "zero_key_local" && selectedProvider !== "workers_ai" && selectedProvider !== "auto" ? (
               <div className="space-y-1">
                 <label htmlFor="session-key" className="block font-medium" style={{ color: "var(--fg)" }}>
                   Session API key (optional)
@@ -471,7 +594,8 @@ export default function AssistantPage() {
                   <button
                     key={sample}
                     type="button"
-                    onClick={() => setQuestion(sample)}
+                    disabled={!!busy}
+                    onClick={() => void runQuery(sample)}
                     className="chip-btn font-mono-data text-[11px] px-2.5 py-1 cursor-pointer"
                   >
                     {sample}
@@ -560,15 +684,64 @@ export default function AssistantPage() {
               </div>
             ) : null}
 
-            {/* Answer prose */}
+            {/* Compact top source strip (Google AI Mode / Perplexity style) */}
+            {webResults.length > 0 && answer !== null ? (
+              <div className="panel-reveal grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2">
+                {webResults.slice(0, 4).map((w, i) => (
+                  <a
+                    key={w.url}
+                    href={w.url}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="chip-btn p-2.5 flex flex-col justify-between gap-1.5 min-w-0"
+                  >
+                    <div className="flex items-center justify-between gap-1 font-mono-data text-[10px]">
+                      <span style={{ color: "var(--action-text)" }}>[{w.citation_index ?? i + 1}]</span>
+                      <span className="truncate" style={{ color: "var(--fg-muted)" }}>{w.source}</span>
+                    </div>
+                    <span className="text-xs font-medium line-clamp-2 leading-snug" style={{ color: "var(--fg)" }}>
+                      {w.location}
+                    </span>
+                  </a>
+                ))}
+              </div>
+            ) : null}
+
+            {/* Structured AI Mode Answer with inline clickable [1] citations */}
             {answer !== null ? (
-              <article className="panel-reveal space-y-2 border-t pt-5" style={{ borderColor: "var(--rule)" }}>
-                <p className="font-mono-data text-[11px]" style={{ color: "var(--fg-muted)" }}>
-                  Answer · {provider?.label}
-                </p>
-                <p className="text-sm sm:text-base leading-7 whitespace-pre-wrap break-words" style={{ color: "var(--fg)" }}>
-                  {answer}
-                </p>
+              <article className="panel-reveal space-y-4 border-t pt-5" style={{ borderColor: "var(--rule)" }}>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="font-mono-data text-[11px]" style={{ color: "var(--data-teal-text)" }}>
+                    Answer · {provider?.label}
+                  </p>
+                  {provider?.external_api ? (
+                    <span className="font-mono-data text-[10px]" style={{ color: "var(--fg-muted)" }}>
+                      External free/BYO model · grounded in cited sources
+                    </span>
+                  ) : null}
+                </div>
+                {renderStructuredAnswer(answer, webResults)}
+
+                {followUps.length > 0 ? (
+                  <div className="border-t pt-4 space-y-2" style={{ borderColor: "var(--rule)" }}>
+                    <p className="font-mono-data text-[10px] uppercase tracking-wider" style={{ color: "var(--fg-muted)" }}>
+                      Follow-up questions
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {followUps.map((fq) => (
+                        <button
+                          key={fq}
+                          type="button"
+                          disabled={!!busy}
+                          onClick={() => void runQuery(fq)}
+                          className="chip-btn text-xs px-3 py-1.5 text-left cursor-pointer"
+                        >
+                          {fq}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
               </article>
             ) : null}
 
@@ -599,6 +772,9 @@ export default function AssistantPage() {
                             className="text-sm font-medium underline underline-offset-2"
                             style={{ color: "var(--action-text)" }}
                           >
+                            <span className="font-mono-data text-[11px] mr-1.5" style={{ color: "var(--fg-muted)" }}>
+                              [{w.citation_index ?? "?"}]
+                            </span>
                             {w.location}
                           </a>
                           <span

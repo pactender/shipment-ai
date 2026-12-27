@@ -132,4 +132,51 @@ assert.equal(staticResp.status, 200);
 assert.equal(staticResp.headers.get("X-Frame-Options"), "DENY");
 assert.equal(await staticResp.text(), "static:/cli");
 
-console.log("ALL WORKER TESTS PASSED (math, nested chemistry, quadratic, SSRF, headers, zero leaks)");
+// 5. Workers AI binding path (mocked): grounded answer + follow-up parsing + stray citation stripping
+const aiEnv = {
+  ...mockEnv,
+  AI: {
+    run: async () => ({
+      response:
+        "3*x^2 - 12 = 0 has roots -2 and 2 [99].\n\n- Divide by 3: x^2 = 4\n- Take square roots: x = ±2\n<<<FOLLOW_UPS>>>\nSolve x^2 - 9 = 0\nFactor 3x^2 - 12\nPlot y = 3x^2 - 12",
+    }),
+  },
+};
+const aiResp = await worker.fetch(
+  new Request("https://shipment-ai.test/v1/assistant/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question: "solve 3*x^2 - 12 = 0", use_web_search: false }),
+  }),
+  aiEnv,
+);
+assert.equal(aiResp.status, 200);
+const aiData = await aiResp.json();
+assert.equal(aiData.provider.mode, "workers_ai");
+assert.equal(aiData.stem_result.exact, "-2, 2");
+assert.ok(!aiData.answer.includes("[99]"), "Stray out-of-range citation was not stripped!");
+assert.equal(aiData.follow_ups.length, 3);
+
+// Graceful fallback when Workers AI throws (e.g. daily neuron cap)
+const failAiEnv = {
+  ...mockEnv,
+  AI: {
+    run: async () => {
+      throw new Error("quota exceeded");
+    },
+  },
+};
+const fbResp = await worker.fetch(
+  new Request("https://shipment-ai.test/v1/assistant/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question: "solve 3*x^2 - 12 = 0", use_web_search: false }),
+  }),
+  failAiEnv,
+);
+assert.equal(fbResp.status, 200);
+const fbData = await fbResp.json();
+assert.equal(fbData.provider.mode, "zero_key_local");
+assert.equal(fbData.stem_result.exact, "-2, 2");
+
+console.log("ALL WORKER TESTS PASSED (math, nested chemistry, quadratic, units, integrals, relevance, AI Mode, SSRF, headers, zero leaks)");
