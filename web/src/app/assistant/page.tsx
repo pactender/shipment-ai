@@ -267,7 +267,7 @@ export default function AssistantPage() {
   }, []);
 
   useEffect(() => {
-    if (turns.length > 0 || pendingQuestion) {
+    if (turns.length > 1 || pendingQuestion) {
       endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
     }
   }, [turns.length, pendingQuestion]);
@@ -1010,6 +1010,7 @@ export default function AssistantPage() {
           onClick={() => setMobileSidebarOpen(false)}
         >
           <aside
+            aria-label="Chats sidebar"
             className="drawer-left w-[272px] max-w-[82vw] h-full border-r"
             style={{ borderColor: "var(--rule)", backgroundColor: "var(--surface-rail)" }}
             onClick={(e) => e.stopPropagation()}
@@ -1056,6 +1057,8 @@ export default function AssistantPage() {
               <button
                 type="button"
                 onClick={exportMarkdown}
+                aria-label="Export chat as Markdown"
+                title="Export chat as Markdown"
                 className="tool-btn border !border-[var(--rule)] cursor-pointer"
                 style={{ backgroundColor: "var(--surface)" }}
               >
@@ -1295,7 +1298,7 @@ export default function AssistantPage() {
         ) : (
           <>
             <main className="flex-1 min-h-0 overflow-y-auto rail-scroll">
-              <div className="mx-auto w-full max-w-[720px] px-4 sm:px-6 py-4 pb-10 space-y-8">
+              <div className="mx-auto w-full max-w-[720px] px-4 sm:px-6 pt-5 pb-20 space-y-8">
                 {toast ? (
                   <p
                     className="panel-reveal inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-xs"
