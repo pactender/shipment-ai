@@ -2,49 +2,20 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ShipActionMotion } from "@/components/ShipActionMotion";
-import { InteractiveDemoReel } from "@/components/InteractiveDemoReel";
-
-const INDEX_ITEMS = [
-  {
-    href: "/assistant",
-    name: "Assistant",
-    tag: "Web · Math · Code",
-    accent: "var(--data-teal-text)",
-    body: "Search the web with HTTPS links, solve math and chemistry, ask coding questions, or attach files and links on the self-hosted backend.",
-  },
-  {
-    href: "/chat",
-    name: "Lab",
-    tag: "nanochat weights",
-    accent: "var(--data-purple-text)",
-    body: "Run our own small language model trained from scratch. Click any token to inspect top-5 probabilities, entropy, and branch the reply.",
-  },
-  {
-    href: "/cli",
-    name: "CLI",
-    tag: "Windows · macOS · Linux",
-    accent: "var(--data-teal-text)",
-    body: "Use Shipment AI straight from your terminal with interactive chat and one-shot commands.",
-  },
-  {
-    href: "/model-card",
-    name: "Model Card",
-    tag: "Weights · Logs · Licenses",
-    accent: "var(--fg-muted)",
-    body: "Checkpoint hash, parameter count, validation loss, dataset licenses, and known limits.",
-  },
-];
+import { HomeQuickAsk, HomeCliSnippet } from "@/components/HomeQuickAsk";
+import { AssistantChartArt, LabPrismArt } from "@/components/EditorialPlates";
+import { IconArrowRight, IconDoc } from "@/components/Icons";
 
 export default function HomePage() {
   return (
     <div className="min-h-screen flex flex-col relative">
       <SiteHeader active="home" />
 
-      <main className="flex-1 mx-auto w-full max-w-5xl px-4 pt-10 sm:pt-16 pb-8 space-y-14">
-        {/* Direct human hero paired with fast-paced 2D ship action reel */}
+      <main className="flex-1 mx-auto w-full max-w-5xl px-4 pt-10 sm:pt-14 pb-12 space-y-12">
+        {/* Hero with untouched fast-paced 2D ship action reel */}
         <section className="page-settle stagger-1 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-5 space-y-5">
-            <p className="font-mono-data text-xs" style={{ color: "var(--fg-muted)" }}>
+            <p className="text-xs font-medium" style={{ color: "var(--fg-muted)" }}>
               Not a logistics product.
             </p>
 
@@ -56,7 +27,7 @@ export default function HomePage() {
             </h1>
 
             <p className="text-[15px] leading-relaxed" style={{ color: "var(--fg-muted)" }}>
-              Trained from scratch on{" "}
+              From-scratch{" "}
               <a
                 href="https://github.com/karpathy/nanochat"
                 target="_blank"
@@ -66,10 +37,10 @@ export default function HomePage() {
               >
                 karpathy/nanochat
               </a>{" "}
-              (MIT), alongside an assistant for web search, math, chemistry, and code.
+              model paired with web search, math, and code.
             </p>
 
-            <div className="flex flex-wrap items-center gap-5 pt-1">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href="/assistant"
                 className="press-btn inline-flex items-center justify-center px-5 py-2.5 rounded-full text-sm font-medium"
@@ -92,58 +63,91 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Interactive walkthrough */}
+        {/* Direct useful quick-ask bar (launches straight into /assistant?q=...) */}
         <section className="page-settle stagger-2">
-          <InteractiveDemoReel />
+          <HomeQuickAsk />
         </section>
 
-        {/* Clean index */}
-        <section className="page-settle stagger-3 border-t" style={{ borderColor: "var(--rule-strong)" }}>
-          {INDEX_ITEMS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="index-row block border-b py-5 px-2 -mx-2"
-              style={{ borderColor: "var(--rule)" }}
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-6 items-baseline">
-                <div className="sm:col-span-3 space-y-0.5">
-                  <h2 className="text-base font-semibold" style={{ color: "var(--fg)" }}>
-                    {item.name}
-                  </h2>
-                  <p className="font-mono-data text-[11px]" style={{ color: item.accent }}>
-                    {item.tag}
-                  </p>
-                </div>
-                <p className="sm:col-span-8 text-sm leading-relaxed" style={{ color: "var(--fg-muted)" }}>
-                  {item.body}
+        {/* Two bespoke visual mode cards (replaces boxy demo reel & text wall) */}
+        <section className="page-settle stagger-3 grid grid-cols-1 md:grid-cols-2 gap-5">
+          <Link
+            href="/assistant"
+            className="group rounded-2xl border overflow-hidden flex flex-col transition-transform duration-200 hover:-translate-y-0.5"
+            style={{ borderColor: "var(--rule)", backgroundColor: "var(--surface)" }}
+          >
+            <div className="aspect-[21/11] w-full overflow-hidden border-b" style={{ borderColor: "var(--rule)" }}>
+              <AssistantChartArt />
+            </div>
+            <div className="p-5 flex items-center justify-between gap-4">
+              <div className="space-y-0.5 min-w-0">
+                <h2 className="text-lg font-semibold" style={{ color: "var(--fg)" }}>
+                  Assistant
+                </h2>
+                <p className="text-sm truncate" style={{ color: "var(--fg-muted)" }}>
+                  Web search, math, chemistry, and code.
                 </p>
-                <div className="sm:col-span-1 sm:text-right pt-1 sm:pt-0">
-                  <span className="text-xs font-medium underline underline-offset-4" style={{ color: "var(--action-text)" }}>
-                    Open
-                  </span>
-                </div>
               </div>
-            </Link>
-          ))}
+              <span
+                className="w-9 h-9 rounded-full border inline-flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+                style={{ borderColor: "var(--rule)", color: "var(--action-text)", backgroundColor: "var(--bg)" }}
+              >
+                <IconArrowRight size={15} />
+              </span>
+            </div>
+          </Link>
+
+          <Link
+            href="/chat"
+            className="group rounded-2xl border overflow-hidden flex flex-col transition-transform duration-200 hover:-translate-y-0.5"
+            style={{ borderColor: "var(--rule)", backgroundColor: "var(--surface)" }}
+          >
+            <div className="aspect-[21/11] w-full overflow-hidden border-b" style={{ borderColor: "var(--rule)" }}>
+              <LabPrismArt />
+            </div>
+            <div className="p-5 flex items-center justify-between gap-4">
+              <div className="space-y-0.5 min-w-0">
+                <h2 className="text-lg font-semibold" style={{ color: "var(--fg)" }}>
+                  Glass Box Lab
+                </h2>
+                <p className="text-sm truncate" style={{ color: "var(--fg-muted)" }}>
+                  Inspect token probabilities and branch replies.
+                </p>
+              </div>
+              <span
+                className="w-9 h-9 rounded-full border inline-flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
+                style={{ borderColor: "var(--rule)", color: "var(--data-purple-text)", backgroundColor: "var(--bg)" }}
+              >
+                <IconArrowRight size={15} />
+              </span>
+            </div>
+          </Link>
         </section>
 
-        {/* Plain limits */}
-        <section className="page-settle stagger-4 grid grid-cols-1 sm:grid-cols-12 gap-4 sm:gap-6">
-          <h2 className="sm:col-span-3 font-mono-data text-xs uppercase tracking-wider" style={{ color: "var(--fg-muted)" }}>
-            Limits
-          </h2>
-          <ul className="sm:col-span-9 text-sm leading-relaxed space-y-1.5" style={{ color: "var(--fg-muted)" }}>
-            <li>
-              Lab Mode runs a small local checkpoint (<span className="font-mono-data text-xs">shipment-tiny-d4</span>, 36.7M params), so replies are rough until a larger cloud run is trained.
-            </li>
-            <li>
-              Assistant Mode uses web search (Tavily or free HTTPS feeds), free-tier Cloudflare Workers AI, and exact math/chemistry checks; you can also bring your own API key in Settings.
-            </li>
-            <li>
-              Model output is escaped before rendering, and host machine details are kept hidden.
-            </li>
-          </ul>
+        {/* Useful copyable CLI install strip + compact Model Card link */}
+        <section className="page-settle stagger-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <div className="lg:col-span-8">
+            <HomeCliSnippet />
+          </div>
+          <Link
+            href="/model-card"
+            className="lg:col-span-4 group rounded-2xl border p-5 sm:p-6 flex flex-col justify-between gap-4 transition-transform duration-200 hover:-translate-y-0.5"
+            style={{ borderColor: "var(--rule)", backgroundColor: "var(--surface)" }}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <IconDoc size={16} />
+                <h2 className="text-base font-semibold" style={{ color: "var(--fg)" }}>
+                  Model Card
+                </h2>
+              </div>
+              <span style={{ color: "var(--fg-muted)" }} className="transition-transform duration-150 group-hover:translate-x-0.5">
+                <IconArrowRight size={15} />
+              </span>
+            </div>
+            <p className="font-mono-data text-xs leading-relaxed" style={{ color: "var(--fg-muted)" }}>
+              shipment-tiny-d4 · 36.7M · MIT
+            </p>
+          </Link>
         </section>
       </main>
 

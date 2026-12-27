@@ -199,6 +199,7 @@ export default function AssistantPage() {
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
   const sourceRefs = useRef<Map<string, HTMLLIElement>>(new Map());
+  const initialQueryRanRef = useRef(false);
 
   const activeSession = useMemo(
     () => sessions.find((s) => s.id === activeSessionId) ?? null,
@@ -248,6 +249,20 @@ export default function AssistantPage() {
   useEffect(() => {
     if (hydrated) saveSessions(sessions);
   }, [sessions, hydrated]);
+
+  // Support deep links from the home quick-ask bar: /assistant?q=...
+  useEffect(() => {
+    if (!hydrated || initialQueryRanRef.current) return;
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const qParam = params.get("q")?.trim();
+    if (qParam) {
+      initialQueryRanRef.current = true;
+      window.history.replaceState({}, "", window.location.pathname);
+      void runQuery(qParam);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
