@@ -60,7 +60,7 @@ interface WebResult {
   location: string;
   url: string;
   text: string;
-  safety_tier?: "official" | "reference" | "https_verified";
+  safety_tier?: "official" | "gaming" | "reference" | "https_verified";
   safety_label?: string;
   category?: "recent" | "reference";
   published_at?: string;
@@ -68,6 +68,7 @@ interface WebResult {
 
 function tierTextColor(tier?: string) {
   if (tier === "official") return "var(--data-teal-text)";
+  if (tier === "gaming") return "var(--action-text)";
   if (tier === "reference") return "var(--data-purple-text)";
   return "var(--fg-muted)";
 }
@@ -222,7 +223,7 @@ export default function AssistantPage() {
           question: trimmed,
           use_sympy: useSympy,
           use_web_search: useWebSearch,
-          web_max_results: 12,
+          web_max_results: 18,
           top_k: 4,
           provider: selectedProvider,
           model: customModel.trim() || null,
@@ -460,10 +461,11 @@ export default function AssistantPage() {
               {/* One-click starter prompts */}
               <div className="flex flex-wrap gap-2">
                 {[
-                  "Who is Narendra Modi and what is he doing in 2026?",
-                  "latest AI news 2026",
+                  "Microsoft ceo",
+                  "GTA 6 release date",
+                  "best Elden Ring builds",
                   "solve 3*x^2 - 12 = 0",
-                  "diff(sin(x)*x^2, x)",
+                  "5 miles to km",
                   "molar mass Ca(OH)2",
                 ].map((sample) => (
                   <button
@@ -639,7 +641,7 @@ export default function AssistantPage() {
                         [
                           ["all", `All (${webResults.length})`],
                           ["recent", `Recent (${recentSources.length})`],
-                          ["reference", `Reference (${refSources.length})`],
+                          ["reference", `Web & Reference (${refSources.length})`],
                         ] as const
                       ).map(([id, label]) => (
                         <button
@@ -660,7 +662,7 @@ export default function AssistantPage() {
                     ? renderGroup("Recent & Updated", "var(--data-teal-text)", recentSources)
                     : null}
                   {showRef && refSources.length > 0
-                    ? renderGroup("Reference & Background", "var(--data-purple-text)", refSources)
+                    ? renderGroup("Web, Gaming, Forums & Reference", "var(--data-purple-text)", refSources)
                     : null}
                 </section>
               );

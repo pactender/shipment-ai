@@ -63,12 +63,28 @@ const RISKY_TLDS = [".zip", ".mov", ".tk", ".ml", ".ga", ".cf", ".gq", ".top", "
 const OFFICIAL = [
   ".gov", ".edu", ".int", ".ac.uk", ".ac.in", "arxiv.org", "nature.com",
   "science.org", "ieee.org", "nih.gov", "nasa.gov", "nist.gov",
-  "khanacademy.org", "openstax.org",
+  "khanacademy.org", "openstax.org", "rockstargames.com", "microsoft.com",
 ];
 const REFERENCE = [
   "wikipedia.org", "britannica.com", "developer.mozilla.org", "docs.python.org",
   "pytorch.org", "sympy.org", "github.com", "huggingface.co", "stackoverflow.com",
+  "stackexchange.com", "w3schools.com", "realpython.com", "geeksforgeeks.org",
 ];
+const GAMING = [
+  "ign.com", "pcgamer.com", "gamespot.com", "eurogamer.net", "polygon.com",
+  "kotaku.com", "rockpapershotgun.com", "fextralife.com", "steampowered.com",
+  "store.steampowered.com", "gamedeveloper.com", "destructoid.com", "pcgamesn.com",
+  "gamesradar.com", "fandom.com", "rockstarreport.com", "gaming.stackexchange.com",
+];
+const BLOCKED_LOGIN_PATHS = /\/(?:login|signin|sign-in|account|register|auth)(?:\/|$|\?)/i;
+const STOP_WORDS = new Set([
+  "the", "and", "for", "with", "that", "this", "from", "what", "who", "when", "where", "why",
+  "how", "does", "are", "was", "were", "have", "has", "had", "about", "into", "over", "also",
+  "best", "good", "list", "show", "give", "find", "tell", "doing", "news", "latest", "recent",
+  "today", "now", "more", "some", "can", "you", "your", "please", "explain", "define", "all",
+  "sites", "site", "links", "link", "info", "information", "2024", "2025", "2026", "2027",
+  "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
+]);
 
 interface ProviderSpec {
   label: string;
@@ -274,10 +290,13 @@ export function classifySafeUrl(raw: string): { ok: boolean; tier: string; label
     if (OFFICIAL.some((d) => host === d || host.endsWith(d.startsWith(".") ? d : "." + d))) {
       return { ok: true, tier: "official", label: "Official / Academic", host };
     }
+    if (GAMING.some((d) => host === d || host.endsWith("." + d))) {
+      return { ok: true, tier: "gaming", label: "Gaming / Community", host };
+    }
     if (REFERENCE.some((d) => host === d || host.endsWith("." + d))) {
       return { ok: true, tier: "reference", label: "Trusted Reference", host };
     }
-    return { ok: true, tier: "https_verified", label: "HTTPS Checked", host };
+    return { ok: true, tier: "https_verified", label: "Web / Blog · HTTPS", host };
   } catch {
     return { ok: false, tier: "", label: "", host: "" };
   }
@@ -429,6 +448,76 @@ export function solveStem(raw: string): Record<string, unknown> | null {
     .replace(/^(?:please\s+)?(?:solve|calculate|compute|evaluate|find|what\s+is)\s+/i, "")
     .replace(/[?!]+$/, "")
     .trim();
+
+  // Basic unit conversions: e.g. "5 miles to km", "100 F to C", "72 km/h to m/s", "10 kg to lb"
+  const unitConv = /^(?:convert\s+)?(-?[0-9]+(?:\.[0-9]+)?)\s*(km\/h|m\/s|mph|miles?|mi|km|meters?|m|cm|mm|ft|feet|inches?|in|kg|g|lbs?|lb|oz|c|f|k|°c|°f)\s+(?:to|in|into)\s+(km\/h|m\/s|mph|miles?|mi|km|meters?|m|cm|mm|ft|feet|inches?|in|kg|g|lbs?|lb|oz|c|f|k|°c|°f)$/i.exec(q);
+  if (unitConv) {
+    const val = parseFloat(unitConv[1]);
+    const norm = (u: string) => {
+      const s = u.toLowerCase().replace("°", "");
+      if (s === "mile" || s === "miles" || s === "mi") return "mi";
+      if (s === "meter" || s === "meters" || s === "m") return "m";
+      if (s === "foot" || s === "feet" || s === "ft") return "ft";
+      if (s === "inch" || s === "inches" || s === "in") return "in";
+      if (s === "lbs" || s === "lb") return "lb";
+      return s;
+    };
+    const from = norm(unitConv[2]);
+    const to = norm(unitConv[3]);
+    const toMeters: Record<string, number> = { mm: 0.001, cm: 0.01, m: 1, km: 1000, in: 0.0254, ft: 0.3048, mi: 1609.344 };
+    const toKg: Record<string, number> = { g: 0.001, kg: 1, oz: 0.0283495, lb: 0.45359237 };
+    const toMps: Record<string, number> = { "m/s": 1, "km/h": 1 / 3.6, mph: 0.44704 };
+    let res: number | null = null;
+    let formula = "";
+    if (from in toMeters && to in toMeters) {
+      res = (val * toMeters[from]) / toMeters[to];
+      formula = `${val} ${from} × ${(toMeters[from] / toMeters[to]).toPrecision(6)} = ${res.toPrecision(6)} ${to}`;
+    } else if (from in toKg && to in toKg) {
+      res = (val * toKg[from]) / toKg[to];
+      formula = `${val} ${from} × ${(toKg[from] / toKg[to]).toPrecision(6)} = ${res.toPrecision(6)} ${to}`;
+    } else if (from in toMps && to in toMps) {
+      res = (val * toMps[from]) / toMps[to];
+      formula = `${val} ${from} → ${res.toPrecision(6)} ${to}`;
+    } else if (["c", "f", "k"].includes(from) && ["c", "f", "k"].includes(to)) {
+      const c = from === "c" ? val : from === "f" ? ((val - 32) * 5) / 9 : val - 273.15;
+      res = to === "c" ? c : to === "f" ? (c * 9) / 5 + 32 : c + 273.15;
+      formula = `Converted via Celsius (${c.toFixed(2)} °C)`;
+    }
+    if (res !== null && Number.isFinite(res)) {
+      const fmt = `${Number(res.toPrecision(7))} ${to}`;
+      return { ok: true, kind: "unit_conversion", input: q, exact: fmt, numeric: Number(res.toFixed(6)), steps: formula };
+    }
+  }
+
+  // Basic symbolic indefinite integrals: "integrate x^2", "integral of sin(x)"
+  const intMatch = /^(?:integrate|integral\s+of|antiderivative\s+of)\s+(.+?)(?:\s+dx|\s*,\s*x)?$/i.exec(q);
+  if (intMatch) {
+    const expr = intMatch[1].replace(/\s+/g, "").toLowerCase();
+    const table: Record<string, string> = {
+      "sin(x)": "-cos(x) + C",
+      "cos(x)": "sin(x) + C",
+      "sec^2(x)": "tan(x) + C",
+      "e^x": "e^x + C",
+      "exp(x)": "exp(x) + C",
+      "1/x": "ln|x| + C",
+      "x": "x^2 / 2 + C",
+      "1": "x + C",
+    };
+    if (expr in table) {
+      return { ok: true, kind: "integral", input: `∫(${expr}) dx`, exact: table[expr], steps: `Standard antiderivative rule for ${expr}` };
+    }
+    const pow = /^([+-]?[0-9.]*)\*?x\^([+-]?[0-9.]+)$/.exec(expr);
+    if (pow) {
+      const a = pow[1] === "" || pow[1] === "+" ? 1 : pow[1] === "-" ? -1 : parseFloat(pow[1]);
+      const n = parseFloat(pow[2]);
+      if (Number.isFinite(a) && Number.isFinite(n)) {
+        if (n === -1) return { ok: true, kind: "integral", input: `∫(${expr}) dx`, exact: `${a}*ln|x| + C`, steps: "Special case n = −1 gives ln|x|" };
+        const np = n + 1;
+        const coeff = Number((a / np).toPrecision(6));
+        return { ok: true, kind: "integral", input: `∫(${expr}) dx`, exact: `${coeff}*x^${np} + C`, steps: `Power rule: ∫a·x^n dx = (a/(n+1))·x^(n+1) + C` };
+      }
+    }
+  }
 
   // Percentage: "15% of 240" or "12.5 percent of 80"
   const pct = /^([0-9]+(?:\.[0-9]+)?)\s*(?:%|percent)\s+of\s+([0-9]+(?:\.[0-9]+)?)$/i.exec(q);
@@ -715,23 +804,67 @@ function pushSafeHit(
   return true;
 }
 
+function keywordsOf(query: string): string[] {
+  return query
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 2 && !STOP_WORDS.has(w));
+}
+
+export function relevanceScore(query: string, text: string, urlStr = ""): number {
+  const kws = keywordsOf(query);
+  if (kws.length === 0) return 1;
+  const hay = `${text} ${urlStr}`.toLowerCase();
+  let hits = 0;
+  for (const k of kws) {
+    const stem = k.length > 3 ? k.replace(/s$/, "") : k;
+    if (hay.includes(k) || hay.includes(stem)) hits++;
+  }
+  return hits / kws.length;
+}
+
+function isGamingQuery(query: string): boolean {
+  return /\b(?:game|gaming|gta|elden\s+ring|minecraft|valorant|fortnite|cyberpunk|steam|playstation|ps5|xbox|nintendo|switch|zelda|rpg|fps|build|builds|boss|walkthrough|patch\s+notes|mod|mods|gpu\s+benchmark|esports|release\s+date)\b/i.test(query);
+}
+
+function detectStackSite(query: string): string | null {
+  if (isGamingQuery(query)) return "gaming";
+  if (/\b(?:python|javascript|typescript|react|next\.?js|sql|css|html|rust|java|c\+\+|node\.?js|docker|git|linux|api|bug|error|code|function|loop|regex|list\s+comprehension|async)\b/i.test(query)) {
+    return "stackoverflow";
+  }
+  if (/\b(?:theorem|integral|derivative|matrix|eigenvalue|calculus|algebra|probability|prime|proof|topology|equation)\b/i.test(query)) {
+    return "math";
+  }
+  if (/\b(?:quantum|relativity|entropy|thermodynamics|velocity|momentum|force|photon|gravity|circuit|voltage|wavefunction)\b/i.test(query)) {
+    return "physics";
+  }
+  if (/\b(?:molarity|titration|enthalpy|gibbs|molecule|bond|reaction|oxidation|acid|base|alkane|periodic\s+table)\b/i.test(query)) {
+    return "chemistry";
+  }
+  return null;
+}
+
 async function fetchWikiSummary(query: string): Promise<{ title: string; extract: string; url: string; hit: SearchHit | null } | null> {
-  // Never run encyclopedic biography/album lookup for pure news-headline queries
+  // Never run encyclopedic lookup for pure news-headline queries
   if (isNewsIntent(query)) return null;
   const entity = extractCoreEntity(query);
   if (!entity || entity.length < 2 || entity.length > 80) return null;
-  // First resolve exact Wikipedia page title cleanly via opensearch
-  const osUrl = `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(entity)}&limit=1&namespace=0&format=json`;
-  const osResp = await fetch(osUrl, {
+
+  // Use full-text Wikipedia search (NOT prefix opensearch!) so "Microsoft ceo" resolves to "Satya Nadella" instead of "Microsoft Copilot"
+  const sUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(entity)}&srlimit=3&utf8=1&format=json`;
+  const sResp = await fetch(sUrl, {
     headers: { Accept: "application/json", "User-Agent": "ShipmentAI/0.2 (https://shipment-ai.pages.dev)" },
     signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
   });
-  if (!osResp.ok) return null;
-  const osData = (await osResp.json()) as [string, string[], string[], string[]];
-  const topTitle = osData?.[1]?.[0];
-  if (!topTitle) return null;
+  if (!sResp.ok) return null;
+  const sData = (await sResp.json()) as { query?: { search?: Array<{ title?: string; snippet?: string }> } };
+  const top = sData?.query?.search?.[0];
+  if (!top?.title) return null;
+  // Verify relevance of the Wikipedia article title+snippet against query keywords!
+  if (relevanceScore(entity, `${top.title} ${stripTags(top.snippet || "")}`) < 0.45) return null;
 
-  const sumUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topTitle.replace(/ /g, "_"))}`;
+  const sumUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(top.title.replace(/ /g, "_"))}`;
   const r = await fetch(sumUrl, {
     headers: { Accept: "application/json", "User-Agent": "ShipmentAI/0.2 (https://shipment-ai.pages.dev)" },
     signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
@@ -745,8 +878,8 @@ async function fetchWikiSummary(query: string): Promise<{ title: string; extract
     content_urls?: { desktop?: { page?: string } };
   };
   if (d.type === "disambiguation" || !d.extract) return null;
-  const pageUrl = d.content_urls?.desktop?.page || `https://en.wikipedia.org/wiki/${encodeURIComponent(topTitle.replace(/ /g, "_"))}`;
-  const title = d.title || topTitle;
+  const pageUrl = d.content_urls?.desktop?.page || `https://en.wikipedia.org/wiki/${encodeURIComponent(top.title.replace(/ /g, "_"))}`;
+  const title = d.title || top.title;
   const hits: SearchHit[] = [];
   pushSafeHit(hits, new Set(), pageUrl, `${title}${d.description ? ` — ${d.description}` : ""}`, d.extract, {
     category: "reference",
@@ -754,10 +887,101 @@ async function fetchWikiSummary(query: string): Promise<{ title: string; extract
   return { title, extract: d.extract, url: pageUrl, hit: hits[0] || null };
 }
 
+async function fetchBingWebRss(query: string): Promise<SearchHit[]> {
+  const cleanQ = query.replace(/[?!]+$/, "").trim();
+  if (!cleanQ || cleanQ.length < 2) return [];
+  const u = `https://www.bing.com/search?q=${encodeURIComponent(cleanQ)}&format=rss&adlt=strict`;
+  const r = await fetch(u, {
+    headers: {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      Accept: "application/rss+xml, application/xml, text/xml",
+    },
+    signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+  });
+  if (!r.ok) return [];
+  const xml = await readTextCapped(r, MAX_HTML_BYTES);
+  const out: SearchHit[] = [];
+  const seen = new Set<string>();
+  const itemRx = /<item>([\s\S]*?)<\/item>/gi;
+  for (const m of xml.matchAll(itemRx)) {
+    const block = m[1];
+    const title = stripTags(/<title>([\s\S]*?)<\/title>/i.exec(block)?.[1] || "");
+    const link = stripTags(/<link>([\s\S]*?)<\/link>/i.exec(block)?.[1] || "");
+    const desc = stripTags(/<description>([\s\S]*?)<\/description>/i.exec(block)?.[1] || "");
+    if (!title || !link || BLOCKED_LOGIN_PATHS.test(link)) continue;
+    // Strict relevance guard drops Bing regional/ad fallback junk (e.g. WhatsApp on Elden Ring queries!)
+    if (relevanceScore(cleanQ, `${title} ${desc}`, link) < 0.5) continue;
+    pushSafeHit(out, seen, link, title, desc, { category: "reference" });
+    if (out.length >= 8) break;
+  }
+  return out;
+}
+
+async function fetchStackExchange(query: string): Promise<SearchHit[]> {
+  const site = detectStackSite(query);
+  if (!site) return [];
+  const q = extractCoreEntity(query) || query;
+  const u = `https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=${encodeURIComponent(q)}&site=${site}&pagesize=4`;
+  const r = await fetch(u, {
+    headers: { Accept: "application/json", "User-Agent": "ShipmentAI/0.2 (https://shipment-ai.pages.dev)" },
+    signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+  });
+  if (!r.ok) return [];
+  const d = (await r.json()) as {
+    items?: Array<{ title?: string; link?: string; score?: number; answer_count?: number }>;
+  };
+  const out: SearchHit[] = [];
+  const seen = new Set<string>();
+  const labelMap: Record<string, string> = {
+    gaming: "Gaming · Q&A",
+    stackoverflow: "Code · Q&A",
+    math: "Math · Q&A",
+    physics: "Physics · Q&A",
+    chemistry: "Chemistry · Q&A",
+  };
+  for (const item of d.items || []) {
+    if (!item.title || !item.link) continue;
+    if (relevanceScore(q, item.title, item.link) < 0.35) continue;
+    const meta = `Score ${item.score ?? 0} · ${item.answer_count ?? 0} answers on ${site}.stackexchange.com`;
+    pushSafeHit(out, seen, item.link, item.title, meta, {
+      category: "reference",
+      labelOverride: labelMap[site] || "Q&A Forum",
+    });
+  }
+  return out;
+}
+
+async function fetchHnAlgolia(query: string): Promise<SearchHit[]> {
+  const q = extractCoreEntity(query) || query;
+  if (!q || q.length < 3) return [];
+  const u = `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(q)}&tags=story&hitsPerPage=5`;
+  const r = await fetch(u, {
+    headers: { Accept: "application/json", "User-Agent": "ShipmentAI/0.2" },
+    signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+  });
+  if (!r.ok) return [];
+  const d = (await r.json()) as {
+    hits?: Array<{ title?: string; url?: string; created_at?: string; points?: number }>;
+  };
+  const out: SearchHit[] = [];
+  const seen = new Set<string>();
+  for (const h of d.hits || []) {
+    if (!h.title || !h.url) continue;
+    if (relevanceScore(q, h.title, h.url) < 0.5) continue;
+    const date = h.created_at ? formatDateIso(h.created_at) : undefined;
+    pushSafeHit(out, seen, h.url, h.title, `Community article (${h.points ?? 0} points on Hacker News).`, {
+      category: "reference",
+      publishedAt: date,
+    });
+    if (out.length >= 4) break;
+  }
+  return out;
+}
+
 async function fetchBingNewsRss(query: string): Promise<SearchHit[]> {
   const q = extractNewsQuery(query);
   if (!q || q.length < 2) return [];
-  const u = `https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss`;
+  const u = `https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&adlt=strict`;
   const r = await fetch(u, {
     headers: {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
@@ -786,6 +1010,7 @@ async function fetchBingNewsRss(query: string): Promise<SearchHit[]> {
     const pubDate = formatDateIso(stripTags(pubRaw));
     const cls = classifySafeUrl(link);
     const publisher = stripTags(srcRaw) || cls.host || "News";
+    if (relevanceScore(q, `${titleRaw} ${descRaw}`, link) < 0.35) continue;
     pushSafeHit(out, seen, link, titleRaw, descRaw || `Reported by ${publisher}.`, {
       category: "recent",
       sourceOverride: publisher,
@@ -923,7 +1148,7 @@ async function fetchWikipediaSearch(query: string): Promise<SearchHit[]> {
 
 async function ddgSearchEdge(
   query: string,
-  maxResults = 12,
+  maxResults = 18,
 ): Promise<{
   ok: boolean;
   summary: string | null;
@@ -931,14 +1156,18 @@ async function ddgSearchEdge(
   results: Array<Record<string, unknown>>;
   error: string | null;
 }> {
-  const [wikiSumRes, bingNewsRes, gNewsRes, ddgHtmlRes, ddgApiRes, wikiSearchRes] = await Promise.allSettled([
-    fetchWikiSummary(query),
-    fetchBingNewsRss(query),
-    fetchGoogleNewsRss(query),
-    fetchDdgHtml(query),
-    fetchDdgInstant(query),
-    fetchWikipediaSearch(query),
-  ]);
+  const [wikiSumRes, bingWebRes, bingNewsRes, gNewsRes, seRes, hnRes, ddgHtmlRes, ddgApiRes, wikiSearchRes] =
+    await Promise.allSettled([
+      fetchWikiSummary(query),
+      fetchBingWebRss(query),
+      fetchBingNewsRss(query),
+      fetchGoogleNewsRss(query),
+      fetchStackExchange(query),
+      fetchHnAlgolia(query),
+      fetchDdgHtml(query),
+      fetchDdgInstant(query),
+      fetchWikipediaSearch(query),
+    ]);
 
   const out: SearchHit[] = [];
   const seen = new Set<string>();
@@ -959,21 +1188,26 @@ async function ddgSearchEdge(
   if (gNewsRes.status === "fulfilled") newsHits.push(...gNewsRes.value);
   newsHits.sort((a, b) => (b.published_at || "").localeCompare(a.published_at || ""));
 
-  const refHits: SearchHit[] = [];
-  if (ddgHtmlRes.status === "fulfilled") refHits.push(...ddgHtmlRes.value);
-  if (ddgApiRes.status === "fulfilled") refHits.push(...ddgApiRes.value);
-  if (wikiSearchRes.status === "fulfilled") refHits.push(...wikiSearchRes.value);
+  // Gather ALL safe web sources: official sites, gaming sites, Q&A forums, blogs, news, Wikipedia
+  const webHits: SearchHit[] = [];
+  if (bingWebRes.status === "fulfilled") webHits.push(...bingWebRes.value);
+  if (seRes.status === "fulfilled") webHits.push(...seRes.value);
+  if (hnRes.status === "fulfilled") webHits.push(...hnRes.value);
+  if (ddgHtmlRes.status === "fulfilled") webHits.push(...ddgHtmlRes.value);
+  if (ddgApiRes.status === "fulfilled") webHits.push(...ddgApiRes.value);
+  if (wikiSearchRes.status === "fulfilled") webHits.push(...wikiSearchRes.value);
 
   const entityLower = extractCoreEntity(query).toLowerCase();
-  const tierOrder: Record<string, number> = { official: 0, reference: 1, https_verified: 2 };
-  refHits.sort((a, b) => {
-    const exactA = a.location.toLowerCase().startsWith(entityLower) ? 0 : 1;
-    const exactB = b.location.toLowerCase().startsWith(entityLower) ? 0 : 1;
-    if (entityLower && exactA !== exactB) return exactA - exactB;
-    return (tierOrder[a.safety_tier] ?? 2) - (tierOrder[b.safety_tier] ?? 2);
+  webHits.sort((a, b) => {
+    const scoreA = relevanceScore(query, `${a.location} ${a.text}`, a.url);
+    const scoreB = relevanceScore(query, `${b.location} ${b.text}`, b.url);
+    if (Math.abs(scoreB - scoreA) > 0.15) return scoreB - scoreA;
+    const exactA = entityLower && a.location.toLowerCase().includes(entityLower) ? 0 : 1;
+    const exactB = entityLower && b.location.toLowerCase().includes(entityLower) ? 0 : 1;
+    return exactA - exactB;
   });
 
-  // Keep up to 6 unique dated news articles first, then up to remaining slots of reference hits
+  // Up to 6 recent news + up to remaining slots of diverse web/gaming/forum/blog/reference links
   const finalNews: SearchHit[] = [];
   for (const h of newsHits) {
     if (!seen.has(h.url)) {
@@ -984,7 +1218,7 @@ async function ddgSearchEdge(
   }
 
   const finalRef: SearchHit[] = [...out];
-  for (const h of refHits) {
+  for (const h of webHits) {
     if (!seen.has(h.url)) {
       seen.add(h.url);
       finalRef.push(h);
@@ -1175,7 +1409,7 @@ export default {
       let webError: string | null = null;
       // Skip noisy web search for pure greetings, identity questions, or solved math/chemistry expressions
       if (body.use_web_search !== false && !stem && !convReply) {
-        const w = await ddgSearchEdge(question, clamp(Math.floor(Number(body.web_max_results) || 12), 1, 14));
+        const w = await ddgSearchEdge(question, clamp(Math.floor(Number(body.web_max_results) || 18), 1, 20));
         webResults = w.results;
         webSummary = w.summary;
         webSummaryTitle = w.summary_title;

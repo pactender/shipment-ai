@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import worker, { classifySafeUrl, extractCoreEntity, matchConversationalIntent, safeEvalMath, solveStem } from "./dist/index.mjs";
+import worker, { classifySafeUrl, extractCoreEntity, matchConversationalIntent, relevanceScore, safeEvalMath, solveStem } from "./dist/index.mjs";
 
 // 1. Safe recursive-descent math evaluator
 assert.ok(Math.abs(safeEvalMath("sqrt(2)^2") - 2) < 1e-9);
@@ -49,6 +49,13 @@ assert.equal(extractCoreEntity("latest AI news 2026").toLowerCase(), "ai");
 assert.ok(matchConversationalIntent("hello")?.includes("Shipment AI"));
 assert.ok(matchConversationalIntent("who are you?")?.includes("NOT a logistics product"));
 assert.ok(matchConversationalIntent("what can you do?")?.includes("molar mass Ca(OH)2"));
+assert.equal(solveStem("5 miles to km")?.exact, "8.04672 km");
+assert.equal(solveStem("100 F to C")?.exact, "37.77778 c");
+assert.equal(solveStem("integrate x^2")?.exact, "0.333333*x^3 + C");
+assert.equal(solveStem("integral of sin(x)")?.exact, "-cos(x) + C");
+assert.equal(relevanceScore("best Elden Ring builds", "WhatsApp Web download", "https://web.whatsapp.com/"), 0);
+assert.equal(relevanceScore("best Elden Ring builds", "Dex with Str build for Elden ring", "https://gaming.stackexchange.com/"), 1);
+assert.equal(classifySafeUrl("https://www.ign.com/wikis/elden-ring").tier, "gaming");
 
 // 3. URL safety / SSRF filter
 for (const bad of [
