@@ -1,5 +1,21 @@
 import assert from "node:assert/strict";
-import worker, { classifySafeUrl, extractCoreEntity, matchConversationalIntent, relevanceScore, safeEvalMath, solveStem } from "./.cloudflare/output/v1/workers/default/bundle/index.js";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const modPath = fs.existsSync(path.join(__dirname, "dist/index.mjs"))
+  ? "./dist/index.mjs"
+  : "./.cloudflare/output/v1/workers/default/bundle/index.js";
+const {
+  default: worker,
+  classifySafeUrl,
+  extractCoreEntity,
+  matchConversationalIntent,
+  relevanceScore,
+  safeEvalMath,
+  solveStem,
+} = await import(modPath);
 
 // 1. Safe recursive-descent math evaluator
 assert.ok(Math.abs(safeEvalMath("sqrt(2)^2") - 2) < 1e-9);

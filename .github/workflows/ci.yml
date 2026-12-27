@@ -58,5 +58,10 @@ jobs:
           pip install -r serve/requirements.txt sympy beautifulsoup4 python-dotenv python-multipart pypdf ddgs pytest
       - name: Run pytest
         run: python -m pytest serve/tests/test_serve.py -v
-      - name: Syntax-check CLI
-        run: python -m py_compile shipment_cli/cli.py web/public/install/shipment_cli.py
+      - name: Syntax-check CLI & shell installer
+        run: |
+          python -m py_compile shipment_cli/cli.py web/public/install/shipment_cli.py
+          bash -n install/install.sh web/public/install/install.sh
+          cmp -s install/install.sh web/public/install/install.sh
+          cmp -s install/install.ps1 web/public/install/install.ps1
+          cmp -s shipment_cli/cli.py web/public/install/shipment_cli.py
