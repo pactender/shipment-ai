@@ -274,94 +274,30 @@ input[type="file"].file-clean::file-selector-button:active {
   }
 }
 
-/* Subtle drafting-compass rotation (original nautical telemetry backdrop) */
-@keyframes compass-drift {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-.compass-drift {
-  animation: compass-drift 180s linear infinite;
-  transform-origin: 50% 50%;
-}
+/* Stagger helpers for intentional section arrival (150-240 ms) */
+.stagger-1 { animation-delay: 0ms; }
+.stagger-2 { animation-delay: 50ms; }
+.stagger-3 { animation-delay: 100ms; }
+.stagger-4 { animation-delay: 150ms; }
 
-/* Original Maritime Crew Commercial Scene animations (transform + opacity only) */
-@keyframes ship-bob {
-  0%, 100% {
-    transform: translateY(0px) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-6px) rotate(-0.8deg);
-  }
+/* Hairline chip buttons (starter prompts, filter tabs) */
+.chip-btn {
+  border: 1px solid var(--rule);
+  background-color: var(--surface);
+  color: var(--fg);
+  border-radius: 2px;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 150ms ease,
+    background-color 150ms ease,
+    opacity 150ms ease;
 }
-.ship-bob {
-  animation: ship-bob 5.5s ease-in-out infinite;
-  transform-origin: 360px 260px;
+.chip-btn:hover:not(:disabled) {
+  border-color: var(--rule-strong);
+  background-color: var(--surface-subtle);
+  transform: translateY(-1px);
 }
-
-@keyframes wave-slide-a {
-  0%, 100% {
-    transform: translateX(0px);
-  }
-  50% {
-    transform: translateX(-18px);
-  }
-}
-@keyframes wave-slide-b {
-  0%, 100% {
-    transform: translateX(0px);
-  }
-  50% {
-    transform: translateX(16px);
-  }
-}
-.wave-a {
-  animation: wave-slide-a 7s ease-in-out infinite;
-}
-.wave-b {
-  animation: wave-slide-b 9s ease-in-out infinite;
-}
-
-@keyframes scarf-sway {
-  0%, 100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(7deg);
-  }
-}
-.scarf-sway {
-  animation: scarf-sway 2.6s ease-in-out infinite;
-}
-
-@keyframes beacon-blink {
-  0%, 100% {
-    opacity: 0.25;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-.beacon-blink {
-  animation: beacon-blink 2.4s ease-in-out infinite;
-}
-
-@keyframes prob-bar-breathe {
-  0%, 100% {
-    transform: scaleX(0.72);
-    opacity: 0.85;
-  }
-  50% {
-    transform: scaleX(1);
-    opacity: 1;
-  }
-}
-.prob-breathe {
-  animation: prob-bar-breathe 3.4s ease-in-out infinite;
-  transform-origin: left;
+.chip-btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 /* Reduced motion */
@@ -370,14 +306,7 @@ input[type="file"].file-clean::file-selector-button:active {
   .panel-reveal,
   .page-settle,
   .meter-bar,
-  .nav-link-active::after,
-  .compass-drift,
-  .ship-bob,
-  .wave-a,
-  .wave-b,
-  .scarf-sway,
-  .beacon-blink,
-  .prob-breathe {
+  .nav-link-active::after {
     animation: none !important;
   }
   * {

@@ -451,33 +451,45 @@ export default function AssistantPage() {
                 rows={3}
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
-                placeholder="Ask a question, enter an equation (solve 3*x^2 - 12 = 0), or query attached files..."
+                placeholder="Ask about people, recent news, science, or enter math like solve 3*x^2 - 12 = 0..."
                 maxLength={4000}
                 className="w-full border px-3.5 py-3 text-sm sm:text-base leading-relaxed resize-y rounded-sm"
                 style={{ borderColor: "var(--rule-strong)", backgroundColor: "var(--surface)", color: "var(--fg)" }}
               />
 
+              {/* One-click starter prompts */}
+              <div className="flex flex-wrap gap-2">
+                {[
+                  "Who is Narendra Modi and what is he doing in 2026?",
+                  "latest AI news 2026",
+                  "solve 3*x^2 - 12 = 0",
+                  "diff(sin(x)*x^2, x)",
+                  "molar mass Ca(OH)2",
+                ].map((sample) => (
+                  <button
+                    key={sample}
+                    type="button"
+                    onClick={() => setQuestion(sample)}
+                    className="chip-btn font-mono-data text-[11px] px-2.5 py-1 cursor-pointer"
+                  >
+                    {sample}
+                  </button>
+                ))}
+              </div>
+
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-4 text-xs" style={{ color: "var(--fg-muted)" }}>
                   <label className="inline-flex items-center gap-1.5 cursor-pointer">
                     <input type="checkbox" checked={useWebSearch} onChange={(e) => setUseWebSearch(e.target.checked)} />
-                    DuckDuckGo search
+                    Web &amp; news search
                   </label>
                   <label className="inline-flex items-center gap-1.5 cursor-pointer">
                     <input type="checkbox" checked={useSympy} onChange={(e) => setUseSympy(e.target.checked)} />
-                    SymPy math
+                    Math &amp; chemistry
                   </label>
                 </div>
 
                 <div className="flex items-center gap-4">
-                  <button
-                    type="button"
-                    onClick={() => setQuestion("molar mass H2SO4")}
-                    className="text-xs underline underline-offset-4 cursor-pointer"
-                    style={{ color: "var(--fg-muted)" }}
-                  >
-                    Example
-                  </button>
                   <button
                     type="submit"
                     disabled={!!busy || !question.trim()}

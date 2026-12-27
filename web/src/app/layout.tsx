@@ -18,9 +18,15 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Shipment AI — Glass Box Small Language Model",
+  title: "Shipment AI — Glass Box Language Model & Research Assistant",
   description:
-    "A small language model trained from scratch on karpathy/nanochat with token probabilities and reply branching. NOT a logistics product.",
+    "Inspect token probabilities and reply branching on a from-scratch karpathy/nanochat model, or search dated news, verified math, chemistry, and documents. Not a logistics product.",
+  openGraph: {
+    title: "Shipment AI",
+    description:
+      "Glass-box small language model trained from scratch on karpathy/nanochat (MIT), paired with an Assistant for dated news, verified math, chemistry, and citations.",
+    images: ["/assets/shipment-ai-banner.svg"],
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

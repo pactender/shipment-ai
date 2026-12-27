@@ -8,23 +8,23 @@ const INDEX_ITEMS = [
   {
     href: "/assistant",
     name: "Assistant",
-    tag: "Search · SymPy · Files",
+    tag: "News · Math · Files",
     accent: "var(--data-teal-text)",
-    body: "HTTPS-only DuckDuckGo search, SymPy math and chemistry checks, 100 MB chunked file search, and URL reading. Connects to OpenRouter, Gemini, Groq, DeepSeek, Qwen, or NVIDIA NIM, or runs without a key.",
+    body: "Dated news (Bing News & Google News), reference overviews, HTTPS-only source ranking, safe math/derivatives/molar mass checks, and BYO-key providers (OpenRouter, Gemini, Groq, DeepSeek, Qwen, NVIDIA NIM). Runs with zero keys.",
   },
   {
     href: "/chat",
     name: "Glass Box Lab",
     tag: "nanochat weights",
     accent: "var(--data-purple-text)",
-    body: "Direct inference on our own small model trained from scratch. Click any token to view top 5 probabilities, entropy, and branch the reply from another token. No external API calls.",
+    body: "Direct inference on our own small model trained from scratch. Click any token to view top-5 probabilities, Shannon entropy, and branch replies from an alternative token. Self-hosted PyTorch backend; zero external LLMs.",
   },
   {
     href: "/cli",
     name: "Terminal CLI",
     tag: "Windows · macOS · Linux",
     accent: "var(--data-teal-text)",
-    body: "Interactive REPL with slash commands for web search, SymPy math, file uploads, and Lab streaming. User-scope install scripts, zero telemetry.",
+    body: "Interactive REPL and one-shot commands for search, math verification, and Lab streaming. User-scope installers print SHA-256 checksums with zero telemetry.",
   },
   {
     href: "/model-card",
@@ -40,12 +40,12 @@ export default function HomePage() {
     <div className="min-h-screen flex flex-col relative">
       <SiteHeader active="home" />
 
-      <main className="page-settle flex-1 mx-auto w-full max-w-5xl px-4 pt-12 sm:pt-20 pb-6 space-y-16">
+      <main className="flex-1 mx-auto w-full max-w-5xl px-4 pt-12 sm:pt-20 pb-8 space-y-16">
         {/* Clean asymmetric title */}
-        <section className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-10 items-start">
+        <section className="page-settle stagger-1 grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-10 items-start">
           <div className="md:col-span-8 space-y-6">
-            <p className="font-mono-data text-xs" style={{ color: "var(--fg-muted)" }}>
-              Not a logistics product
+            <p className="font-mono-data text-xs tracking-wide" style={{ color: "var(--fg-muted)" }}>
+              Dual-mode AI · Not a logistics product
             </p>
 
             <h1
@@ -56,7 +56,7 @@ export default function HomePage() {
             </h1>
 
             <p className="text-base leading-relaxed max-w-xl" style={{ color: "var(--fg-muted)" }}>
-              Built from scratch on{" "}
+              Trained from scratch on{" "}
               <a
                 href="https://github.com/karpathy/nanochat"
                 target="_blank"
@@ -66,7 +66,7 @@ export default function HomePage() {
               >
                 karpathy/nanochat
               </a>{" "}
-              (MIT), paired with an assistant for web search, SymPy math, and large files.
+              (MIT), paired with an assistant for dated news, verified math, chemistry, and cited references.
             </p>
 
             <div className="flex flex-wrap items-center gap-5 pt-1">
@@ -75,14 +75,14 @@ export default function HomePage() {
                 className="press-btn inline-flex items-center justify-center px-5 py-2.5 text-sm font-medium rounded-sm"
                 style={{ backgroundColor: "var(--action)", color: "var(--action-fg)" }}
               >
-                Open Assistant
+                Ask Assistant
               </Link>
               <Link
                 href="/chat"
                 className="press-btn text-sm font-medium underline underline-offset-4"
                 style={{ color: "var(--action-text)" }}
               >
-                Open Lab
+                Inspect Lab
               </Link>
             </div>
           </div>
@@ -93,12 +93,12 @@ export default function HomePage() {
         </section>
 
         {/* Minimal interactive walkthrough */}
-        <section className="space-y-3">
+        <section className="page-settle stagger-2 space-y-3">
           <InteractiveDemoReel />
         </section>
 
         {/* Ruled index */}
-        <section className="border-t" style={{ borderColor: "var(--rule-strong)" }}>
+        <section className="page-settle stagger-3 border-t" style={{ borderColor: "var(--rule-strong)" }}>
           {INDEX_ITEMS.map((item) => (
             <Link
               key={item.href}
@@ -129,19 +129,19 @@ export default function HomePage() {
         </section>
 
         {/* Plain limits */}
-        <section className="grid grid-cols-1 sm:grid-cols-12 gap-4 sm:gap-6">
+        <section className="page-settle stagger-4 grid grid-cols-1 sm:grid-cols-12 gap-4 sm:gap-6">
           <h2 className="sm:col-span-3 font-mono-data text-xs uppercase tracking-wider" style={{ color: "var(--fg-muted)" }}>
             Limits
           </h2>
           <ul className="sm:col-span-9 text-sm leading-relaxed space-y-1.5" style={{ color: "var(--fg-muted)" }}>
             <li>
-              Lab Mode runs a small local checkpoint (<span className="font-mono-data text-xs">shipment-tiny-d4</span>, 36.7M params), so replies are rough until a larger cloud run is trained.
+              Lab Mode runs a small local checkpoint (<span className="font-mono-data text-xs">shipment-tiny-d4</span>, 36.7M params), so replies are rough until a larger cloud run is approved and trained.
             </li>
             <li>
-              Assistant Mode works without a key using DuckDuckGo snippets, SymPy, and file excerpts. Full written answers require your own API key.
+              Assistant Mode works without a key using news feeds, reference summaries, verified math/chemistry, and HTTPS links. Full custom prose requires your own API key.
             </li>
             <li>
-              All generated text is escaped before rendering.
+              All generated output is escaped before rendering, and host machine details are hidden by default.
             </li>
           </ul>
         </section>

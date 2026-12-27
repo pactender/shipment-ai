@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 const SCENES = [
   { id: 0, label: "Token probabilities", durationMs: 4200 },
   { id: 1, label: "Reply branching", durationMs: 4200 },
-  { id: 2, label: "SymPy STEM check", durationMs: 4000 },
-  { id: 3, label: "HTTPS search & RAG", durationMs: 4200 },
+  { id: 2, label: "Math & chemistry", durationMs: 4000 },
+  { id: 3, label: "News & references", durationMs: 4200 },
 ];
 
 const DEMO_TOKENS = [
@@ -102,8 +102,8 @@ export function InteractiveDemoReel() {
         {scene === 0 ? (
           <div key="scene-0" className="panel-reveal space-y-4">
             <div className="flex flex-wrap justify-between gap-2 font-mono-data text-[11px]" style={{ color: "var(--fg-muted)" }}>
-              <span>Explain entropy in one line</span>
-              <span style={{ color: "var(--data-teal-text)" }}>Sample UI</span>
+              <span>Explain entropy in one sentence</span>
+              <span style={{ color: "var(--data-teal-text)" }}>Live example</span>
             </div>
             <p className="font-mono-data text-base sm:text-lg leading-relaxed" style={{ color: "var(--fg)" }}>
               {DEMO_TOKENS.slice(0, visibleCount).map((tok, i) => (
@@ -180,7 +180,7 @@ export function InteractiveDemoReel() {
         {scene === 2 ? (
           <div key="scene-2" className="panel-reveal space-y-4">
             <div className="font-mono-data text-[11px]" style={{ color: "var(--fg-muted)" }}>
-              Assistant · Actual SymPy verified outputs from this backend
+              Assistant · Verified math, derivatives, and molar mass
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 font-mono-data">
               <div className="border-l-2 pl-3.5 space-y-1" style={{ borderColor: "var(--data-teal-bar)" }}>
@@ -188,15 +188,15 @@ export function InteractiveDemoReel() {
                   diff(sin(x)*x^2, x)
                 </span>
                 <p className="text-sm font-semibold" style={{ color: "var(--data-teal-text)" }}>
-                  x*(x*cos(x) + 2*sin(x))
+                  x^2*cos(x) + 2*x*sin(x)
                 </p>
               </div>
               <div className="border-l-2 pl-3.5 space-y-1" style={{ borderColor: "var(--data-purple-bar)" }}>
                 <span className="text-[11px]" style={{ color: "var(--fg-muted)" }}>
-                  molar mass H2SO4
+                  molar mass Ca(OH)2
                 </span>
                 <p className="text-sm font-semibold" style={{ color: "var(--data-purple-text)" }}>
-                  98.0720 g/mol
+                  74.0920 g/mol
                 </p>
               </div>
             </div>
@@ -206,23 +206,23 @@ export function InteractiveDemoReel() {
         {scene === 3 ? (
           <div key="scene-3" className="panel-reveal space-y-3">
             <div className="font-mono-data text-[11px]" style={{ color: "var(--fg-muted)" }}>
-              Assistant · HTTPS-only DuckDuckGo + chunked BM25 citation
+              Assistant · Dated news &amp; HTTPS reference citations
             </div>
             <ul className="space-y-2.5 text-xs">
               <li className="flex flex-wrap justify-between gap-2 border-b pb-2" style={{ borderColor: "var(--rule)" }}>
                 <span className="font-medium" style={{ color: "var(--action-text)" }}>
-                  en.wikipedia.org — Newton&apos;s laws of motion
+                  ZDNET · Most popular AI tools of 2026 (2026-12-25)
                 </span>
-                <span className="font-mono-data text-[10px] uppercase" style={{ color: "var(--data-purple-text)" }}>
-                  Trusted Reference
+                <span className="font-mono-data text-[10px] uppercase" style={{ color: "var(--data-teal-text)" }}>
+                  News · HTTPS
                 </span>
               </li>
               <li className="flex flex-wrap justify-between gap-2 border-b pb-2" style={{ borderColor: "var(--rule)" }}>
-                <span className="font-mono-data" style={{ color: "var(--data-teal-text)" }}>
-                  thermo.txt · block 1
+                <span className="font-medium" style={{ color: "var(--action-text)" }}>
+                  en.wikipedia.org · Newton&apos;s laws of motion
                 </span>
-                <span className="font-mono-data text-[10px]" style={{ color: "var(--fg-muted)" }}>
-                  BM25 1.4384
+                <span className="font-mono-data text-[10px] uppercase" style={{ color: "var(--data-purple-text)" }}>
+                  Trusted Reference
                 </span>
               </li>
             </ul>
