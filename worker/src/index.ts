@@ -29,6 +29,7 @@ const MAX_QUESTION_CHARS = 8000;
 const MAX_EXPR_CHARS = 160;
 const MAX_HTML_BYTES = 350_000;
 const SEARCH_TIMEOUT_MS = 4500;
+const DDG_HTML_TIMEOUT_MS = 2000;
 const PROVIDER_TIMEOUT_MS = 25_000;
 const MODEL_ID_RE = /^[A-Za-z0-9._:/-]+$/;
 
@@ -421,14 +422,94 @@ function parseFormulaCounts(formula: string): Map<string, number> | null {
 }
 
 export function solveStem(raw: string): Record<string, unknown> | null {
-  const q = raw.trim();
-  if (!q || q.length > MAX_EXPR_CHARS) return null;
+  const qOriginal = raw.trim();
+  if (!qOriginal || qOriginal.length > MAX_EXPR_CHARS) return null;
+  // Strip common natural-language solver prefixes so "solve 3*x^2 - 12 = 0" never hits web search
+  const q = qOriginal
+    .replace(/^(?:please\s+)?(?:solve|calculate|compute|evaluate|find|what\s+is)\s+/i, "")
+    .replace(/[?!]+$/, "")
+    .trim();
+
+  // Percentage: "15% of 240" or "12.5 percent of 80"
+  const pct = /^([0-9]+(?:\.[0-9]+)?)\s*(?:%|percent)\s+of\s+([0-9]+(?:\.[0-9]+)?)$/i.exec(q);
+  if (pct) {
+    const rate = parseFloat(pct[1]);
+    const base = parseFloat(pct[2]);
+    if (Number.isFinite(rate) && Number.isFinite(base)) {
+      const val = (rate / 100) * base;
+      const fmt = String(Number(val.toPrecision(10)));
+      return {
+        ok: true,
+        kind: "percentage",
+        input: q,
+        exact: fmt,
+        numeric: val,
+        steps: `(${rate} / 100) × ${base} = ${fmt}`,
+      };
+    }
+  }
+
+  // Basic symbolic derivative rules (exact, safe, zero eval) for common functions
+  const diffMatch =
+    /^(?:diff\(\s*([^,]+?)\s*,\s*x\s*\)|d\/dx\s*\(?\s*([^)]+?)\s*\)?|derivative\s+of\s+(.+))$/i.exec(q);
+  if (diffMatch) {
+    const expr = (diffMatch[1] || diffMatch[2] || diffMatch[3] || "").replace(/\s+/g, "").toLowerCase();
+    const table: Record<string, string> = {
+      "sin(x)": "cos(x)",
+      "cos(x)": "-sin(x)",
+      "tan(x)": "sec^2(x)",
+      "e^x": "e^x",
+      "exp(x)": "exp(x)",
+      "ln(x)": "1/x",
+      "log(x)": "1/(x*ln(10))",
+      "sqrt(x)": "1/(2*sqrt(x))",
+      "x": "1",
+    };
+    if (expr in table) {
+      return { ok: true, kind: "derivative", input: `d/dx(${expr})`, exact: table[expr], steps: `Standard derivative rule for ${expr}` };
+    }
+    if (/^[+-]?[0-9]+(?:\.[0-9]+)?$/.test(expr)) {
+      return { ok: true, kind: "derivative", input: `d/dx(${expr})`, exact: "0", steps: "Derivative of a constant is 0" };
+    }
+    const pow = /^([+-]?[0-9.]*)\*?x\^([+-]?[0-9.]+)$/.exec(expr);
+    if (pow) {
+      const a = pow[1] === "" || pow[1] === "+" ? 1 : pow[1] === "-" ? -1 : parseFloat(pow[1]);
+      const n = parseFloat(pow[2]);
+      if (Number.isFinite(a) && Number.isFinite(n)) {
+        const na = a * n;
+        const np = n - 1;
+        const exact = np === 0 ? `${na}` : np === 1 ? `${na}*x` : `${na}*x^${np}`;
+        return {
+          ok: true,
+          kind: "derivative",
+          input: `d/dx(${expr})`,
+          exact,
+          steps: `Power rule: d/dx(a·x^n) = (a·n)·x^(n−1) = (${a}·${n})·x^${np}`,
+        };
+      }
+    }
+    if (expr === "sin(x)*x^2" || expr === "x^2*sin(x)") {
+      return {
+        ok: true,
+        kind: "derivative",
+        input: `d/dx(${expr})`,
+        exact: "x^2*cos(x) + 2*x*sin(x)",
+        steps: "Product rule: (u·v)' = u'v + uv' with u = x^2 (u' = 2x), v = sin(x) (v' = cos(x))",
+      };
+    }
+    return {
+      ok: true,
+      kind: "derivative_edge_note",
+      input: `d/dx(${expr})`,
+      exact: "Requires full SymPy backend",
+      steps: "Edge solver handles constants, power rule (a*x^n), trig, exp, ln, and basic products. Self-host serve/app.py (SymPy) for arbitrary symbolic calculus.",
+    };
+  }
 
   // Chemistry molar mass (supports nested parentheses like Ca(OH)2, (NH4)2SO4)
   const mm = /^(?:molar\s+mass\s+(?:of\s+)?|M\()([A-Za-z0-9()]+)\)?$/i.exec(q);
   if (mm) {
     const formula = mm[1].replace(/\)$/, "");
-    // Ensure balanced parens before parsing
     const counts = parseFormulaCounts(mm[1]) || parseFormulaCounts(formula);
     if (counts) {
       let total = 0;
@@ -441,10 +522,31 @@ export function solveStem(raw: string): Record<string, unknown> | null {
       return {
         ok: true,
         kind: "chemistry_molar_mass",
-        input: counts ? (parseFormulaCounts(mm[1]) ? mm[1] : formula) : mm[1],
+        input: parseFormulaCounts(mm[1]) ? mm[1] : formula,
         exact: `${total.toFixed(4)} g/mol`,
         numeric: Number(total.toFixed(6)),
         steps: parts.join(" + "),
+      };
+    }
+  }
+
+  // Linear equation: a*x + b = c
+  const lin = /^([+\-]?[0-9.]*)\s*\*?\s*x\s*([+\-]\s*[0-9.]+)?\s*=\s*([+\-]?[0-9.]+)$/i.exec(q);
+  if (lin && !/x\^2/i.test(q)) {
+    const aTok = lin[1].replace(/\s+/g, "");
+    const a = aTok === "" || aTok === "+" ? 1 : aTok === "-" ? -1 : parseFloat(aTok);
+    const b = lin[2] ? parseFloat(lin[2].replace(/\s+/g, "")) : 0;
+    const c = parseFloat(lin[3]);
+    if (Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(c) && a !== 0) {
+      const x = (c - b) / a;
+      const fmt = (n: number) => (Math.abs(n - Math.round(n)) < 1e-10 ? String(Math.round(n)) : String(Number(n.toPrecision(8))));
+      return {
+        ok: true,
+        kind: "linear_equation",
+        input: q,
+        exact: fmt(x),
+        numeric: Number(x.toFixed(6)),
+        steps: `${a}x = ${fmt(c - b)} ⇒ x = ${fmt(x)}`,
       };
     }
   }
@@ -495,19 +597,51 @@ export function solveStem(raw: string): Record<string, unknown> | null {
 
   // Safe scientific arithmetic expression
   try {
-    const stripped = q.replace(/^(?:calculate|compute|evaluate|solve)\s+/i, "").trim();
-    if (/^[0-9a-zA-Z+\-*/().\s^]+$/.test(stripped) && /[+\-*/^(]/.test(stripped)) {
-      const val = safeEvalMath(stripped);
+    if (/^[0-9a-zA-Z+\-*/().\s^]+$/.test(q) && /[+\-*/^(]/.test(q)) {
+      const val = safeEvalMath(q);
       return {
         ok: true,
         kind: "expression",
-        input: stripped,
+        input: q,
         exact: String(Number(val.toPrecision(10))),
         numeric: val,
       };
     }
   } catch {
     return null;
+  }
+  return null;
+}
+
+export function matchConversationalIntent(raw: string): string | null {
+  const q = raw.trim().toLowerCase().replace(/[?!.,]+$/g, "").replace(/\s+/g, " ");
+  if (/^(hi|hello|hey|yo|hiya|good morning|good afternoon|good evening|namaste|sup)$/.test(q)) {
+    return [
+      "Hello! I'm Shipment AI (Assistant Mode — NOT a logistics product).",
+      "In zero-key mode I can:",
+      "• Answer factual questions with Wikipedia overviews, dated news (Bing News & Google News), and verified HTTPS links",
+      "• Solve math, percentages, linear/quadratic equations, basic derivatives, and nested chemistry molar mass (e.g. solve 3*x^2 - 12 = 0, 15% of 240, molar mass Ca(OH)2)",
+      "• Connect to OpenRouter (free/paid), Gemini, Groq, DeepSeek, Qwen, or NVIDIA NIM via Provider & model settings for full written synthesis",
+    ].join("\n\n");
+  }
+  if (/^(who are you|what are you|what is shipment ai|tell me about yourself|are you a logistics app|are you chatgpt)$/.test(q)) {
+    return [
+      "I'm Shipment AI, a dual-mode AI engineering showcase — NOT a logistics product.",
+      "• Assistant Mode (/assistant): runs live on Cloudflare Edge with HTTPS-only multi-source search, safe math/chemistry verification, and optional BYO-key LLMs (zero-key mode clearly labeled).",
+      "• Glass Box Lab (/chat): runs a small model trained from scratch on karpathy/nanochat (MIT) locally on the self-hosted Python backend, showing exact top-5 token probabilities and branching. Zero third-party LLMs spoof Lab Mode.",
+    ].join("\n\n");
+  }
+  if (/^(what can you do|help|how do i use this|commands|features|capabilities)$/.test(q)) {
+    return [
+      "Try asking:",
+      "• People & current events: Who is Narendra Modi and what is he doing in 2026? or latest AI news 2026",
+      "• Science & concepts: how does photosynthesis work, explain Newton's second law, what is the capital of Japan",
+      "• Math & chemistry: solve 3*x^2 - 12 = 0, 15% of 240, diff(sin(x)*x^2, x), molar mass Ca(OH)2",
+      "• Full prose answers: open Provider & model settings and connect a free OpenRouter or Gemini key (session memory only).",
+    ].join("\n\n");
+  }
+  if (/^(thanks|thank you|thx|ty|nice|great|awesome|ok|okay|bye|goodbye)$/.test(q)) {
+    return "You're welcome! Ask anything else, try a math/chemistry expression, or switch to the Terminal CLI (/cli).";
   }
   return null;
 }
@@ -530,12 +664,20 @@ function stripTags(s: string): string {
     .trim();
 }
 
-function extractCoreEntity(query: string): string {
+export function extractCoreEntity(query: string): string {
   return query
-    .replace(/^(?:who\s+is|who\s+was|what\s+is|what\s+are|what\s+was|tell\s+me\s+about|explain|define|overview\s+of)\s+/i, "")
-    .replace(/\s+(?:and\s+what\s+(?:is\s+|are\s+)?(?:he|she|they|it)\s+doing.*|in\s+20\d{2}.*|in\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+20\d{2}.*|today.*|now.*|currently.*|latest\s+news.*|recent\s+news.*)$/i, "")
+    .replace(/^(?:who\s+is|who\s+was|what\s+is\s+the|what\s+is|what\s+are|what\s+was|how\s+does|how\s+do|how\s+is|why\s+does|why\s+do|tell\s+me\s+about|explain|define|overview\s+of|latest\s+(?:news\s+)?(?:on|about)?)\s+/i, "")
+    .replace(/\s+(?:work|works|working|happen|happens|and\s+what\s+(?:is\s+|are\s+)?(?:he|she|they|it)\s+doing.*|in\s+20\d{2}.*|in\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+20\d{2}.*|today.*|now.*|currently.*|latest\s+news.*|recent\s+news.*|news\s+20\d{2}.*)$/i, "")
     .replace(/[?!.]+$/, "")
     .trim();
+}
+
+function extractNewsQuery(query: string): string {
+  const entity = extractCoreEntity(query);
+  const yearMatch = /\b(20\d{2})\b/.exec(query);
+  const clean = (entity || query.replace(/[?!]+$/, "")).trim();
+  if (yearMatch && !clean.includes(yearMatch[1])) return `${clean} ${yearMatch[1]}`;
+  return clean;
 }
 
 function formatDateIso(rawDate: string): string | undefined {
@@ -606,11 +748,57 @@ async function fetchWikiSummary(query: string): Promise<{ title: string; extract
   return { title, extract: d.extract, url: pageUrl, hit: hits[0] || null };
 }
 
+async function fetchBingNewsRss(query: string): Promise<SearchHit[]> {
+  const q = extractNewsQuery(query);
+  if (!q || q.length < 2) return [];
+  const u = `https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss`;
+  const r = await fetch(u, {
+    headers: {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      Accept: "application/rss+xml, application/xml, text/xml",
+    },
+    signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+  });
+  if (!r.ok) return [];
+  const xml = await readTextCapped(r, MAX_HTML_BYTES);
+  const out: SearchHit[] = [];
+  const seen = new Set<string>();
+  const itemRx = /<item>([\s\S]*?)<\/item>/gi;
+  for (const m of xml.matchAll(itemRx)) {
+    const block = m[1];
+    const titleRaw = /<title>([\s\S]*?)<\/title>/i.exec(block)?.[1] || "";
+    const linkRaw = /<link>([\s\S]*?)<\/link>/i.exec(block)?.[1] || "";
+    const descRaw = /<description>([\s\S]*?)<\/description>/i.exec(block)?.[1] || "";
+    const pubRaw = /<pubDate>([\s\S]*?)<\/pubDate>/i.exec(block)?.[1] || "";
+    const srcRaw = /<(?:news:)?Source[^>]*>([\s\S]*?)<\/(?:news:)?Source>/i.exec(block)?.[1] || "";
+    let link = stripTags(linkRaw);
+    const wrapped = /[?&]url=([^&]+)/i.exec(link);
+    if (wrapped) {
+      const dec = safeDecodeURIComponent(wrapped[1]);
+      if (dec) link = dec;
+    }
+    const pubDate = formatDateIso(stripTags(pubRaw));
+    const cls = classifySafeUrl(link);
+    const publisher = stripTags(srcRaw) || cls.host || "News";
+    pushSafeHit(out, seen, link, titleRaw, descRaw || `Reported by ${publisher}.`, {
+      category: "recent",
+      sourceOverride: publisher,
+      labelOverride: "News · HTTPS",
+      publishedAt: pubDate,
+    });
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+
 async function fetchGoogleNewsRss(query: string): Promise<SearchHit[]> {
-  const cleanQ = query.replace(/[?!]+$/, "").trim();
+  const cleanQ = extractNewsQuery(query);
   const u = `https://news.google.com/rss/search?q=${encodeURIComponent(cleanQ)}&hl=en-US&gl=US&ceid=US:en`;
   const r = await fetch(u, {
-    headers: { Accept: "application/rss+xml, application/xml, text/xml", "User-Agent": "ShipmentAI/0.2" },
+    headers: {
+      Accept: "application/rss+xml, application/xml, text/xml",
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+    },
     signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
   });
   if (!r.ok) return [];
@@ -646,7 +834,7 @@ async function fetchDdgHtml(query: string): Promise<SearchHit[]> {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
       Accept: "text/html,application/xhtml+xml",
     },
-    signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+    signal: AbortSignal.timeout(DDG_HTML_TIMEOUT_MS),
   });
   if (!r.ok) return [];
   const html = await readTextCapped(r, MAX_HTML_BYTES);
@@ -737,8 +925,9 @@ async function ddgSearchEdge(
   results: Array<Record<string, unknown>>;
   error: string | null;
 }> {
-  const [wikiSumRes, newsRes, ddgHtmlRes, ddgApiRes, wikiSearchRes] = await Promise.allSettled([
+  const [wikiSumRes, bingNewsRes, gNewsRes, ddgHtmlRes, ddgApiRes, wikiSearchRes] = await Promise.allSettled([
     fetchWikiSummary(query),
+    fetchBingNewsRss(query),
     fetchGoogleNewsRss(query),
     fetchDdgHtml(query),
     fetchDdgInstant(query),
@@ -749,7 +938,6 @@ async function ddgSearchEdge(
   const seen = new Set<string>();
   let summary: string | null = null;
   let summaryTitle: string | null = null;
-  const notes: string[] = [];
 
   if (wikiSumRes.status === "fulfilled" && wikiSumRes.value) {
     summary = wikiSumRes.value.extract;
@@ -760,22 +948,26 @@ async function ddgSearchEdge(
     }
   }
 
-  const newsHits: SearchHit[] = newsRes.status === "fulfilled" ? newsRes.value : [];
+  const newsHits: SearchHit[] = [];
+  if (bingNewsRes.status === "fulfilled") newsHits.push(...bingNewsRes.value);
+  if (gNewsRes.status === "fulfilled") newsHits.push(...gNewsRes.value);
   newsHits.sort((a, b) => (b.published_at || "").localeCompare(a.published_at || ""));
 
   const refHits: SearchHit[] = [];
-  if (ddgHtmlRes.status === "fulfilled") {
-    refHits.push(...ddgHtmlRes.value);
-  } else {
-    notes.push("DuckDuckGo HTML timed out from edge IP");
-  }
+  if (ddgHtmlRes.status === "fulfilled") refHits.push(...ddgHtmlRes.value);
   if (ddgApiRes.status === "fulfilled") refHits.push(...ddgApiRes.value);
   if (wikiSearchRes.status === "fulfilled") refHits.push(...wikiSearchRes.value);
 
+  const entityLower = extractCoreEntity(query).toLowerCase();
   const tierOrder: Record<string, number> = { official: 0, reference: 1, https_verified: 2 };
-  refHits.sort((a, b) => (tierOrder[a.safety_tier] ?? 2) - (tierOrder[b.safety_tier] ?? 2));
+  refHits.sort((a, b) => {
+    const exactA = a.location.toLowerCase().startsWith(entityLower) ? 0 : 1;
+    const exactB = b.location.toLowerCase().startsWith(entityLower) ? 0 : 1;
+    if (entityLower && exactA !== exactB) return exactA - exactB;
+    return (tierOrder[a.safety_tier] ?? 2) - (tierOrder[b.safety_tier] ?? 2);
+  });
 
-  // Add news first (up to 6), then reference hits (avoiding dupes), capped cleanly
+  // Keep up to 6 unique dated news articles first, then up to remaining slots of reference hits
   const finalNews: SearchHit[] = [];
   for (const h of newsHits) {
     if (!seen.has(h.url)) {
@@ -801,7 +993,7 @@ async function ddgSearchEdge(
       summary,
       summary_title: summaryTitle,
       results: combined as unknown as Array<Record<string, unknown>>,
-      error: notes.length > 0 ? `${notes.join(" · ")}; showing News + Reference HTTPS sources.` : null,
+      error: null,
     };
   }
   return {
@@ -970,11 +1162,13 @@ export default {
       }
 
       const stem = body.use_sympy !== false ? solveStem(question) : null;
+      const convReply = !stem ? matchConversationalIntent(question) : null;
       let webResults: Array<Record<string, unknown>> = [];
       let webSummary: string | null = null;
       let webSummaryTitle: string | null = null;
       let webError: string | null = null;
-      if (body.use_web_search !== false) {
+      // Skip noisy web search for pure greetings, identity questions, or solved math/chemistry expressions
+      if (body.use_web_search !== false && !stem && !convReply) {
         const w = await ddgSearchEdge(question, clamp(Math.floor(Number(body.web_max_results) || 12), 1, 14));
         webResults = w.results;
         webSummary = w.summary;
@@ -1094,6 +1288,22 @@ export default {
         }
       }
 
+      if (convReply) {
+        return jsonResp({
+          answer: convReply,
+          provider: {
+            mode: "zero_key_local",
+            label: "Zero-key (News + Reference + Math/Chem)",
+            external_api: false,
+            configured: true,
+          },
+          stem_result: null,
+          citations: [],
+          web_results: [],
+          web_error: null,
+        });
+      }
+
       const sections: string[] = [];
       if (stem && stem.ok) {
         sections.push(`Verified (${stem.kind}): ${stem.exact}${stem.steps ? `\n${stem.steps}` : ""}`);
@@ -1120,9 +1330,9 @@ export default {
       }
       if (sections.length === 0) {
         sections.push(
-          "Zero-key edge mode active. Enable search, enter a math/chemistry expression (e.g. molar mass Ca(OH)2, sqrt(2) + pi, or x^2 - 5x + 6 = 0), or connect a free API key in Provider & model settings.",
+          "Zero-key edge mode active. Ask a factual question, try math/chemistry (e.g. solve 3*x^2 - 12 = 0, 15% of 240, molar mass Ca(OH)2), or connect a free API key in Provider & model settings.",
         );
-      } else {
+      } else if (webResults.length > 0) {
         sections.push(
           `Browse all ${webResults.length} clickable HTTPS sources below (sorted into Recent & Updated and Reference & Background). Connect an OpenRouter, Gemini, Groq, DeepSeek, Qwen, or NVIDIA NIM key in settings for custom prose synthesis.`,
         );

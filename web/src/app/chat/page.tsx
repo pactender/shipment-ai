@@ -206,7 +206,9 @@ export default function ChatPage() {
           </div>
           {meta ? (
             <span className="font-mono-data text-xs" style={{ color: "var(--data-teal-text)" }}>
-              {meta.model_tag} · step {meta.model_step} · {(meta.param_count / 1e6).toFixed(1)}M
+              {meta.lab_model_loaded === false
+                ? "Edge mode · local PyTorch weights offline"
+                : `${meta.model_tag} · step ${meta.model_step} · ${(meta.param_count / 1e6).toFixed(1)}M`}
             </span>
           ) : metaError ? (
             <span className="font-mono-data text-xs" style={{ color: "var(--err-fg)" }}>
@@ -216,6 +218,24 @@ export default function ChatPage() {
             <span className="font-mono-data text-xs" style={{ color: "var(--fg-muted)" }}>Connecting...</span>
           )}
         </div>
+
+        {meta && meta.lab_model_loaded === false ? (
+          <div
+            className="border-l-2 pl-4 py-2 text-sm space-y-1.5"
+            style={{ borderColor: "var(--data-purple-bar)", backgroundColor: "var(--surface)", color: "var(--fg)" }}
+          >
+            <p className="font-semibold">Glass Box Lab weights are not running on the public edge.</p>
+            <p className="text-xs leading-relaxed" style={{ color: "var(--fg-muted)" }}>
+              Lab Mode only runs our own trained <span className="font-mono-data">karpathy/nanochat</span> PyTorch checkpoint
+              (zero third-party LLMs spoof answers here). Run <span className="font-mono-data">serve/app.py</span> locally
+              for live token inspection, or use{" "}
+              <a href="/assistant" className="underline underline-offset-4" style={{ color: "var(--action-text)" }}>
+                Assistant Mode
+              </a>{" "}
+              for live search, math, chemistry, and BYO-key answers.
+            </p>
+          </div>
+        ) : null}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           {/* Left column */}

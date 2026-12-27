@@ -36,6 +36,7 @@ export interface ModelMeta {
   name: string;
   is_logistics_product: boolean;
   notice: string;
+  lab_model_loaded?: boolean;
   third_party_model_used: boolean;
   source_repo: string;
   source_commit: string;

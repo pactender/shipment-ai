@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import worker, { classifySafeUrl, safeEvalMath, solveStem } from "./dist/index.mjs";
+import worker, { classifySafeUrl, extractCoreEntity, matchConversationalIntent, safeEvalMath, solveStem } from "./dist/index.mjs";
 
 // 1. Safe recursive-descent math evaluator
 assert.ok(Math.abs(safeEvalMath("sqrt(2)^2") - 2) < 1e-9);
@@ -35,6 +35,19 @@ assert.equal(quad?.exact, "2, 3");
 const quadComplex = solveStem("x^2 + 1 = 0");
 assert.equal(quadComplex?.kind, "equation_complex");
 assert.equal(quadComplex?.exact, "0 - 1i, 0 + 1i");
+
+// Regression tests for real live bugs caught in bug-hunt:
+assert.equal(solveStem("solve 3*x^2 - 12 = 0")?.exact, "-2, 2");
+assert.equal(solveStem("15% of 240")?.exact, "36");
+assert.equal(solveStem("2x + 6 = 14")?.exact, "4");
+assert.equal(solveStem("diff(sin(x), x)")?.exact, "cos(x)");
+assert.equal(solveStem("diff(x^3, x)")?.exact, "3*x^2");
+assert.equal(solveStem("diff(sin(x)*x^2, x)")?.exact, "x^2*cos(x) + 2*x*sin(x)");
+assert.equal(extractCoreEntity("how does photosynthesis work").toLowerCase(), "photosynthesis");
+assert.equal(extractCoreEntity("Who is narendra modi and what he doing in 2026?").toLowerCase(), "narendra modi");
+assert.ok(matchConversationalIntent("hello")?.includes("Shipment AI"));
+assert.ok(matchConversationalIntent("who are you?")?.includes("NOT a logistics product"));
+assert.ok(matchConversationalIntent("what can you do?")?.includes("molar mass Ca(OH)2"));
 
 // 3. URL safety / SSRF filter
 for (const bad of [
