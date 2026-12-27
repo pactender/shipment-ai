@@ -1,72 +1,75 @@
 @import "tailwindcss";
 
 /*
- * Shipment AI — Swiss Technical Monograph & Instrument Workbench
- * Inspired by Braun / Distill.pub / Tufte Marginalia / precision lab instruments.
- * Strictly flat: zero gradients, zero drop shadows, zero amber, zero sparkles, zero emoji.
- * Brand palette strictly follows AGENTS.md with WCAG AA contrast across light & dark.
+ * Shipment AI — "Ink & Chartroom" Design System
+ * Calm, spacious, tactile UI inspired by screenprint maritime folios and
+ * matching the flat cel-inked ShipActionMotion reel directly.
+ * Brand palette strictly follows AGENTS.md (WCAG AA light & dark).
+ * Zero gradients, zero sparkles, zero emoji, no amber.
  */
 
 :root {
-  --bg: #f6f3ea;            /* paper */
-  --surface: #fbf9f2;       /* primary lifted sheet */
-  --surface-active: #ffffff;/* active ledger row */
-  --surface-subtle: #ede8dc;/* rail / active tint */
-  --surface-rail: #f1ede2;  /* quiet workbench side rail */
-  --rule: #d5cebe;          /* crisp hairline */
-  --rule-strong: #24235a;   /* navy structural datum rule */
-  --fg: #171426;            /* ink */
-  --fg-muted: #524e63;      /* >= 6.8:1 on #f6f3ea */
+  --bg: #f6f3ea;              /* warm paper */
+  --surface: #fdfbf6;         /* lifted sheet / composer */
+  --surface-active: #ffffff;  /* active list item */
+  --surface-subtle: #ebe5d6;  /* soft hover / pill fill */
+  --surface-rail: #efebe0;    /* calm sidebar sheet */
+  --rule: #dcd4c2;            /* gentle ink seam */
+  --rule-strong: #24235a;     /* navy accent seam */
+  --fg: #171426;              /* deep ink */
+  --fg-muted: #555066;        /* >= 6.6:1 on #f6f3ea */
   --navy: #24235a;
 
-  /* Blue — actions ONLY (WCAG AA darkened on light) */
-  --action: #2d63c4;        /* 5.69:1 with white, 5.12:1 on paper */
+  /* Blue — primary actions ONLY (WCAG AA darkened on light) */
+  --action: #2d63c4;
   --action-hover: #2450a0;
   --action-fg: #ffffff;
   --action-text: #2d63c4;
   --focus-ring: #2d63c4;
 
-  /* Purple & Teal — logo and data display ONLY */
+  /* Teal & Purple — logo, motion & data display */
   --data-teal-bar: #3bb0c4;
-  --data-teal-text: #186b7a;   /* 5.53:1 on #f6f3ea */
+  --data-teal-text: #186b7a;
   --data-purple-bar: #8a3db8;
-  --data-purple-text: #8a3db8; /* 5.50:1 on #f6f3ea */
+  --data-purple-text: #8a3db8;
 
-  --cite-highlight-bg: #e4f1f4;
+  --cite-highlight-bg: #dff0f4;
   --err-border: #8a3db8;
   --err-bg: #f4ebf9;
   --err-fg: #4a1c69;
+  --ring-soft: rgba(36, 35, 90, 0.08);
 }
 
 html.dark {
-  --bg: #171426;            /* ink */
-  --surface: #1e1a31;       /* crisp sheet above ink */
-  --surface-active: #272245;/* active ledger row (high contrast with #f6f3ea) */
-  --surface-subtle: #252242;/* quiet tint */
-  --surface-rail: #120f1e;  /* recessed side rail for architectural depth without shadows */
-  --rule: #343054;
+  --bg: #141224;              /* deep calm indigo-ink */
+  --surface: #1c1931;         /* lifted composer / card */
+  --surface-active: #262244;  /* crisp active row */
+  --surface-subtle: #231f3d;  /* quiet pill hover */
+  --surface-rail: #0f0d1b;    /* deep quiet sidebar */
+  --rule: #2c2848;            /* gentle dark seam */
   --rule-strong: #6fa3f2;
-  --fg: #f6f3ea;            /* paper */
-  --fg-muted: #c2bcd4;      /* >= 8.0:1 on #171426 */
+  --fg: #f6f3ea;              /* warm paper */
+  --fg-muted: #bab4cc;        /* >= 7.8:1 on #141224 */
   --navy: #24235a;
 
   /* Blue — actions ONLY (WCAG AA on dark) */
-  --action: #3f7ee8;        /* 4.60:1 with #171426 ink text */
+  --action: #3f7ee8;
   --action-hover: #6fa3f2;
-  --action-fg: #171426;
-  --action-text: #6fa3f2;   /* 7.04:1 on #171426 */
+  --action-fg: #141224;
+  --action-text: #7cb0ff;
   --focus-ring: #6fa3f2;
 
-  /* Purple & Teal — logo and data display ONLY */
+  /* Teal & Purple — logo, motion & data display */
   --data-teal-bar: #3bb0c4;
-  --data-teal-text: #3bb0c4;   /* 7.04:1 on #171426 */
+  --data-teal-text: #4ec4d8;
   --data-purple-bar: #b67ce0;
-  --data-purple-text: #b67ce0; /* 5.97:1 on #171426 */
+  --data-purple-text: #c290e8;
 
-  --cite-highlight-bg: #1e3b4a;
+  --cite-highlight-bg: #1b3847;
   --err-border: #b67ce0;
   --err-bg: #2a1d3d;
   --err-fg: #f0dffb;
+  --ring-soft: rgba(246, 243, 234, 0.06);
 }
 
 * {
@@ -88,13 +91,25 @@ body {
   font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
 }
 
-/* Clean light surface exclusively for supplied SVG logos */
+/* Light plate exclusively for logo mark */
 .logo-plate {
   background-color: #f6f3ea;
   border: 1px solid #d5cebe;
+  border-radius: 8px;
 }
 
-/* Quiet architectural scrollbars */
+/* Tactile composer card — flat solid elevation with crisp seam */
+.composer-card {
+  background-color: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+.composer-card:focus-within {
+  border-color: var(--rule-strong);
+}
+
+/* Quiet rounded scrollbars */
 .rail-scroll::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -104,54 +119,116 @@ body {
 }
 .rail-scroll::-webkit-scrollbar-thumb {
   background-color: var(--rule);
+  border-radius: 999px;
 }
 
-/* Precision detent press */
+/* Soft detent press */
 .press-btn {
-  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease, background-color 150ms ease, border-color 150ms ease;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
 }
 .press-btn:hover:not(:disabled) {
-  opacity: 0.88;
+  opacity: 0.9;
 }
 .press-btn:active:not(:disabled) {
-  transform: scale(0.975);
+  transform: scale(0.96);
 }
 .press-btn:disabled {
   opacity: 0.38;
   cursor: not-allowed;
 }
 
-/* Tactile flat icon button */
+/* Soft tactile icon pill button (matches composer / sidebar grammar) */
 .tool-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
-  padding: 0.35rem 0.6rem;
-  border: 1px solid var(--rule);
+  gap: 0.4rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
   background-color: transparent;
   color: var(--fg-muted);
-  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
-  font-size: 11px;
+  font-size: 12.5px;
+  font-weight: 500;
   line-height: 1;
-  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
 }
 .tool-btn:hover:not(:disabled) {
   color: var(--fg);
-  border-color: var(--rule-strong);
-  background-color: var(--surface);
+  background-color: var(--surface-subtle);
 }
 .tool-btn:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.96);
 }
 .tool-btn[data-active="true"] {
   color: var(--fg);
   background-color: var(--surface-subtle);
-  border-color: var(--rule-strong);
+  border-color: var(--rule);
 }
 
-/* Quiet editorial row hover */
+/* Sidebar nav row */
+.sidebar-row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.48rem 0.65rem;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--fg-muted);
+  transition: background-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+.sidebar-row:hover {
+  background-color: var(--surface-subtle);
+  color: var(--fg);
+}
+.sidebar-row:active {
+  transform: scale(0.985);
+}
+.sidebar-row[data-active="true"] {
+  background-color: var(--surface-active);
+  color: var(--fg);
+  font-weight: 500;
+}
+
+/* Quiet rounded starter pill */
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--rule);
+  background-color: var(--surface);
+  color: var(--fg-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: transform 155ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 155ms ease,
+    background-color 155ms ease,
+    color 155ms ease;
+}
+.pill-btn:hover:not(:disabled) {
+  color: var(--fg);
+  border-color: var(--rule-strong);
+  background-color: var(--surface-active);
+  transform: translateY(-1px);
+}
+.pill-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Gentle editorial row hover */
 .index-row {
-  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1), background-color 170ms ease, border-color 170ms ease;
+  border-radius: 10px;
+  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1), background-color 170ms ease;
 }
 .index-row:hover {
   background-color: var(--surface);
@@ -161,20 +238,22 @@ body {
   transform: translateX(1px);
 }
 
-/* Citation card inside live right evidence rail */
+/* Evidence card inside right drawer */
 .evidence-row {
-  border-left: 2px solid transparent;
-  transition: background-color 170ms ease, border-color 170ms ease, transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
+  border-radius: 10px;
+  border: 1px solid transparent;
+  transition: background-color 160ms ease, border-color 160ms ease;
 }
 .evidence-row:hover {
   background-color: var(--surface);
+  border-color: var(--rule);
 }
 .evidence-row[data-highlighted="true"] {
   background-color: var(--cite-highlight-bg);
-  border-left-color: var(--data-teal-bar);
+  border-color: var(--data-teal-bar);
 }
 
-/* Subtle nav underline transition */
+/* Nav underline transition */
 .nav-link {
   position: relative;
   padding-bottom: 2px;
@@ -189,7 +268,8 @@ body {
   left: 0;
   right: 0;
   bottom: -2px;
-  height: 1.5px;
+  height: 1.75px;
+  border-radius: 999px;
   background-color: var(--action-text);
   transform-origin: left;
   animation: rule-draw 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -200,9 +280,20 @@ body {
   to { transform: scaleX(1); opacity: 1; }
 }
 
-/* Content arrival — transform + opacity only, 180-220 ms */
+/* Living breeze sway on mini ship emblem (matches hero reel!) */
+@keyframes sail-breeze {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2.5deg); }
+}
+.sail-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 90%;
+  animation: sail-breeze 3.4s ease-in-out infinite;
+}
+
+/* Content arrival — transform + opacity only, 175-220 ms */
 @keyframes settle-in {
-  from { opacity: 0; transform: translateY(5px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 .page-settle {
@@ -220,18 +311,19 @@ body {
   animation: token-ink-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Minimal 3-bar pulse while working (pure opacity + scaleY) */
+/* Soft wave-pulse bars while searching/thinking (pure scaleY + opacity) */
 @keyframes meter-bar {
-  0%, 100% { opacity: 0.25; transform: scaleY(0.45); }
+  0%, 100% { opacity: 0.3; transform: scaleY(0.42); }
   50% { opacity: 1; transform: scaleY(1); }
 }
 .meter-bar {
   display: inline-block;
-  width: 2.5px;
-  height: 11px;
+  width: 3px;
+  height: 12px;
+  border-radius: 999px;
   background-color: var(--data-teal-bar);
   transform-origin: bottom;
-  animation: meter-bar 820ms ease-in-out infinite;
+  animation: meter-bar 780ms ease-in-out infinite;
 }
 .meter-bar:nth-child(2) {
   animation-delay: 140ms;
@@ -241,15 +333,16 @@ body {
   animation-delay: 280ms;
 }
 
-/* Inline citation index badge */
+/* Inline rounded citation pill */
 .cite-chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 1.25rem;
   height: 1.15rem;
-  padding: 0 0.28rem;
-  margin: 0 0.12rem;
+  padding: 0 0.32rem;
+  margin: 0 0.14rem;
+  border-radius: 999px;
   font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
   font-size: 10px;
   font-weight: 600;
@@ -265,7 +358,8 @@ body {
 .cite-chip[data-active="true"] {
   border-color: var(--data-teal-bar);
   background-color: var(--data-teal-bar);
-  color: #171426;
+  color: #141224;
+  transform: translateY(-1px);
 }
 
 /* Focus outline */
@@ -274,21 +368,21 @@ body {
   outline-offset: 2px;
 }
 
-/* Quiet flat range control */
+/* Clean rounded range control */
 input[type="range"].control-range {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 2px;
+  height: 3px;
   background: var(--rule);
-  border-radius: 0;
+  border-radius: 999px;
 }
 input[type="range"].control-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 11px;
-  height: 11px;
-  border-radius: 0;
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
   background: var(--action);
   cursor: pointer;
   transition: transform 140ms ease;
@@ -297,29 +391,30 @@ input[type="range"].control-range::-webkit-slider-thumb:active {
   transform: scale(0.85);
 }
 input[type="range"].control-range::-moz-range-thumb {
-  width: 11px;
-  height: 11px;
+  width: 13px;
+  height: 13px;
   border: none;
-  border-radius: 0;
+  border-radius: 999px;
   background: var(--action);
   cursor: pointer;
 }
 
-/* Clean file chooser styled as a subtle flat button */
+/* Clean file chooser styled as a soft pill */
 input[type="file"].file-clean::file-selector-button {
   margin-right: 0.75rem;
-  padding: 0.36rem 0.7rem;
-  border: 1px solid var(--rule-strong);
-  border-radius: 0;
-  background-color: transparent;
-  color: var(--action-text);
-  font-family: var(--font-jetbrains-mono), ui-monospace, monospace;
-  font-size: 11px;
+  padding: 0.36rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background-color: var(--surface-subtle);
+  color: var(--fg);
+  font-family: var(--font-space-grotesk), system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
-  transition: transform 140ms ease, opacity 140ms ease;
+  transition: opacity 140ms ease;
 }
 input[type="file"].file-clean::file-selector-button:hover {
-  opacity: 0.75;
+  opacity: 0.8;
 }
 
 /* Progress hairline for interactive walkthrough reel */
@@ -330,51 +425,31 @@ input[type="file"].file-clean::file-selector-button:hover {
 
 /* Stagger helpers (150-240 ms) */
 .stagger-1 { animation-delay: 0ms; }
-.stagger-2 { animation-delay: 45ms; }
-.stagger-3 { animation-delay: 90ms; }
-.stagger-4 { animation-delay: 135ms; }
+.stagger-2 { animation-delay: 50ms; }
+.stagger-3 { animation-delay: 100ms; }
+.stagger-4 { animation-delay: 150ms; }
 
-/* Hairline square chip buttons */
-.chip-btn {
-  border: 1px solid var(--rule);
-  background-color: var(--surface);
-  color: var(--fg);
-  border-radius: 0;
-  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 150ms ease,
-    background-color 150ms ease,
-    opacity 150ms ease;
-}
-.chip-btn:hover:not(:disabled) {
-  border-color: var(--rule-strong);
-  background-color: var(--surface-subtle);
-  transform: translateY(-1px);
-}
-.chip-btn:active:not(:disabled) {
-  transform: scale(0.985);
-}
-
-/* Instant crisp theme switches — no half-faded cream-on-dark flash */
+/* Instant crisp theme switches */
 html.theme-switching *,
 html.theme-switching *::before,
 html.theme-switching *::after {
   transition: none !important;
 }
 
-/* Solid opaque slide-over drawers (never fade opacity from 0!) */
+/* Solid opaque slide-over drawers */
 @keyframes slide-in-left {
-  from { transform: translateX(-16px); }
+  from { transform: translateX(-18px); }
   to { transform: translateX(0); }
 }
 @keyframes slide-in-right {
-  from { transform: translateX(16px); }
+  from { transform: translateX(18px); }
   to { transform: translateX(0); }
 }
 .drawer-left {
-  animation: slide-in-left 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: slide-in-left 175ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .drawer-right {
-  animation: slide-in-right 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: slide-in-right 175ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Reduced motion */
@@ -385,6 +460,7 @@ html.theme-switching *::after {
   .meter-bar,
   .drawer-left,
   .drawer-right,
+  .sail-sway,
   .nav-link-active::after {
     animation: none !important;
   }

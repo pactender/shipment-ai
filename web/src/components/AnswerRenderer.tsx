@@ -30,11 +30,11 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
 
   return (
     <div
-      className="border my-2 overflow-hidden"
+      className="border rounded-xl my-2.5 overflow-hidden"
       style={{ borderColor: "var(--rule)", backgroundColor: "var(--surface)" }}
     >
       <div
-        className="flex items-center justify-between px-3 py-1.5 border-b font-mono-data text-[10px] uppercase tracking-wider"
+        className="flex items-center justify-between px-3.5 py-2 border-b font-mono-data text-[11px]"
         style={{ borderColor: "var(--rule)", backgroundColor: "var(--surface-rail)", color: "var(--fg-muted)" }}
       >
         <span>{language || "code"}</span>
@@ -44,7 +44,7 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
           className="press-btn inline-flex items-center gap-1.5 cursor-pointer"
           style={{ color: copied ? "var(--data-teal-text)" : "var(--action-text)" }}
         >
-          {copied ? <IconCheck size={11} /> : <IconCopy size={11} />}
+          {copied ? <IconCheck size={12} /> : <IconCopy size={12} />}
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
@@ -109,7 +109,7 @@ function renderInline(text: string, opts: InlineOpts) {
       return (
         <code
           key={idx}
-          className="font-mono-data text-[0.86em] px-1 py-0.5 border"
+          className="font-mono-data text-[0.86em] px-1.5 py-0.5 border rounded-md"
           style={{
             borderColor: "var(--rule)",
             backgroundColor: "var(--surface-subtle)",
@@ -249,7 +249,7 @@ function renderProseSegment(segment: string, opts: InlineOpts, keyPrefix: string
             <li key={ii} className="flex items-start gap-2.5">
               <span
                 aria-hidden="true"
-                className="inline-block w-1.5 h-[1.5px] mt-[0.78em] shrink-0"
+                className="inline-block w-1.5 h-1.5 rounded-full mt-[0.65em] shrink-0"
                 style={{ backgroundColor: "var(--data-teal-bar)" }}
               />
               <span className="min-w-0 flex-1">{renderInline(item, opts)}</span>

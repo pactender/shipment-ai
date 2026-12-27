@@ -1,6 +1,7 @@
 /**
- * Minimal 1.5px stroke geometric icons (16x16 viewBox, zero external dependencies).
- * Keeps UI crisp and uniform instead of raw HTML checkboxes or underlined text links.
+ * Bespoke Shipment AI Icon Set — "Ink & Chartroom"
+ * Uniform 1.55px rounded-cap strokes, gentle nautical drafting geometry,
+ * crafted to harmonize with ShipActionMotion.tsx. Zero external icon packs.
  */
 
 interface IconProps {
@@ -8,178 +9,298 @@ interface IconProps {
   className?: string;
 }
 
-const base = (size: number, className = "") => ({
+const p = (size: number, className = "") => ({
   width: size,
   height: size,
-  viewBox: "0 0 16 16",
+  viewBox: "0 0 20 20",
   fill: "none",
   stroke: "currentColor",
-  strokeWidth: 1.45,
-  strokeLinecap: "square" as const,
-  strokeLinejoin: "miter" as const,
+  strokeWidth: 1.55,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
   "aria-hidden": true,
   className,
 });
 
-export function IconArrowUp({ size = 14, className }: IconProps) {
+export function IconArrowUp({ size = 16, className }: IconProps) {
   return (
-    <svg {...base(size, className)}>
-      <path d="M8 13V3.5" />
-      <path d="M4 7L8 3l4 4" />
+    <svg {...p(size, className)}>
+      <path d="M10 15.5V4.5" />
+      <path d="M5.5 9L10 4.5 14.5 9" />
     </svg>
   );
 }
 
-export function IconArrowRight({ size = 13, className }: IconProps) {
+export function IconArrowRight({ size = 14, className }: IconProps) {
   return (
-    <svg {...base(size, className)}>
-      <path d="M3 8h9.5" />
-      <path d="M9 4.5L12.5 8 9 11.5" />
+    <svg {...p(size, className)}>
+      <path d="M4 10h11.5" />
+      <path d="M11 5.5L15.5 10 11 14.5" />
     </svg>
   );
 }
 
-export function IconPlus({ size = 14, className }: IconProps) {
+export function IconPlus({ size = 16, className }: IconProps) {
   return (
-    <svg {...base(size, className)}>
-      <path d="M8 3v10M3 8h10" />
+    <svg {...p(size, className)}>
+      <path d="M10 4.2v11.6M4.2 10h11.6" />
     </svg>
   );
 }
 
-export function IconClose({ size = 14, className }: IconProps) {
+export function IconClose({ size = 15, className }: IconProps) {
   return (
-    <svg {...base(size, className)}>
-      <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+    <svg {...p(size, className)}>
+      <path d="M5.2 5.2l9.6 9.6M14.8 5.2l-9.6 9.6" />
     </svg>
   );
 }
 
-export function IconGlobe({ size = 13, className }: IconProps) {
+/** Compass-meridian globe for web search */
+export function IconGlobe({ size = 15, className }: IconProps) {
   return (
-    <svg {...base(size, className)}>
-      <circle cx="8" cy="8" r="5.5" />
-      <path d="M2.5 8h11M8 2.5c1.8 1.6 1.8 9.4 0 11M8 2.5c-1.8 1.6-1.8 9.4 0 11" />
+    <svg {...p(size, className)}>
+      <circle cx="10" cy="10" r="6.8" />
+      <path d="M3.4 10h13.2" />
+      <path d="M10 3.2c2.1 2 2.1 11.6 0 13.6M10 3.2c-2.1 2-2.1 11.6 0 13.6" />
     </svg>
   );
 }
 
-export function IconSigma({ size = 13, className }: IconProps) {
+/** Divider arc / sigma for exact math & chemistry */
+export function IconSigma({ size = 15, className }: IconProps) {
   return (
-    <svg {...base(size, className)}>
-      <path d="M12 3H4.5L9 8l-4.5 5H12" />
+    <svg {...p(size, className)}>
+      <path d="M14.5 4.2H6l5.2 5.8L6 15.8h8.5" />
     </svg>
   );
 }
 
-export function IconClip({ size = 13, className }: IconProps) {
+/** Drafting cleat / paperclip for attachments */
+export function IconClip({ size = 15, className }: IconProps) {
   return (
-    <svg {...base(size, className)}>
-      <path d="M11.5 7.5l-4.8 4.8a2.6 2.6 0 01-3.7-3.7l5.8-5.8a1.75 1.75 0 012.5 2.5L5.8 10.8a.9.9 0 01-1.3-1.3l4.6-4.6" />
+    <svg {...p(size, className)}>
+      <path d="M14 9.6l-5.3 5.3a3.1 3.1 0 01-4.4-4.4l6.2-6.2a2.1 2.1 0 013 3l-6 6a1.1 1.1 0 01-1.6-1.6l5-5" />
     </svg>
   );
 }
 
-export function IconCopy({ size = 13, className }: IconProps) {
+export function IconCopy({ size = 14, className }: IconProps) {
   return (
-    <svg {...base(size, className)}>
-      <rect x="5.5" y="5.5" width="7.5" height="7.5" />
-      <path d="M3 10.5V3h7.5" />
+    <svg {...p(size, className)}>
+      <rect x="7" y="7" width="9" height="9" rx="2" />
+      <path d="M4.5 12.8V5.5A1.5 1.5 0 016 4h7.3" />
     </svg>
   );
 }
 
-export function IconCheck({ size = 13, className }: IconProps) {
+export function IconCheck({ size = 14, className }: IconProps) {
   return (
-    <svg {...base(size, className)}>
-      <path d="M3 8.5l3.2 3.2L13 4.5" />
+    <svg {...p(size, className)}>
+      <path d="M4.2 10.6l3.6 3.6 8-8.2" />
     </svg>
   );
 }
 
-export function IconDownload({ size = 13, className }: IconProps) {
+export function IconDownload({ size = 14, className }: IconProps) {
   return (
-    <svg {...base(size, className)}>
-      <path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M3 13.5h10" />
+    <svg {...p(size, className)}>
+      <path d="M10 3.8v8.4M6.2 8.8L10 12.6l3.8-3.8" />
+      <path d="M4 15.8h12" />
     </svg>
   );
 }
 
-export function IconSliders({ size = 13, className }: IconProps) {
+export function IconSliders({ size = 15, className }: IconProps) {
   return (
-    <svg {...base(size, className)}>
-      <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" />
-      <rect x="4.5" y="3.2" width="2.4" height="2.6" fill="currentColor" stroke="none" />
-      <rect x="9.5" y="6.7" width="2.4" height="2.6" fill="currentColor" stroke="none" />
-      <rect x="6" y="10.2" width="2.4" height="2.6" fill="currentColor" stroke="none" />
+    <svg {...p(size, className)}>
+      <path d="M3.5 6h13M3.5 10h13M3.5 14h13" />
+      <circle cx="7" cy="6" r="1.5" fill="var(--bg)" />
+      <circle cx="13" cy="10" r="1.5" fill="var(--bg)" />
+      <circle cx="8.5" cy="14" r="1.5" fill="var(--bg)" />
     </svg>
   );
 }
 
-export function IconPanelLeft({ size = 14, className }: IconProps) {
+export function IconPanelLeft({ size = 16, className }: IconProps) {
   return (
-    <svg {...base(size, className)}>
-      <rect x="2" y="2.5" width="12" height="11" />
-      <path d="M6 2.5v11" />
+    <svg {...p(size, className)}>
+      <rect x="2.8" y="3.5" width="14.4" height="13" rx="2.5" />
+      <path d="M7.6 3.5v13" />
     </svg>
   );
 }
 
-export function IconPanelRight({ size = 14, className }: IconProps) {
+export function IconPanelRight({ size = 16, className }: IconProps) {
   return (
-    <svg {...base(size, className)}>
-      <rect x="2" y="2.5" width="12" height="11" />
-      <path d="M10 2.5v11" />
+    <svg {...p(size, className)}>
+      <rect x="2.8" y="3.5" width="14.4" height="13" rx="2.5" />
+      <path d="M12.4 3.5v13" />
     </svg>
   );
 }
 
-export function IconTrash({ size = 12, className }: IconProps) {
+export function IconTrash({ size = 14, className }: IconProps) {
   return (
-    <svg {...base(size, className)}>
-      <path d="M2.5 4.5h11M6 4.5V2.8h4v1.7M4.5 4.5l.6 8.5h5.8l.6-8.5" />
+    <svg {...p(size, className)}>
+      <path d="M3.8 5.8h12.4M7.5 5.8V4.2a1 1 0 011-1h3a1 1 0 011 1v1.6" />
+      <path d="M5.6 5.8l.7 9.6a1.4 1.4 0 001.4 1.3h4.6a1.4 1.4 0 001.4-1.3l.7-9.6" />
     </svg>
   );
 }
 
-export function IconExternal({ size = 11, className }: IconProps) {
+export function IconExternal({ size = 12, className }: IconProps) {
   return (
-    <svg {...base(size, className)}>
-      <path d="M6.5 3.5h6v6M12.5 3.5L6.5 9.5M10.5 11v2h-7V6h2" />
+    <svg {...p(size, className)}>
+      <path d="M11.2 4h4.8v4.8M15.8 4.2L9.2 10.8" />
+      <path d="M13 11.5v3a1.5 1.5 0 01-1.5 1.5h-6A1.5 1.5 0 014 14.5v-6A1.5 1.5 0 015.5 7h3" />
     </svg>
   );
 }
 
-export function IconSearch({ size = 12, className }: IconProps) {
+/** Spyglass search icon */
+export function IconSearch({ size = 14, className }: IconProps) {
   return (
-    <svg {...base(size, className)}>
-      <circle cx="7" cy="7" r="4.2" />
-      <path d="M10.2 10.2l3 3" />
+    <svg {...p(size, className)}>
+      <circle cx="8.8" cy="8.8" r="5" />
+      <path d="M12.6 12.6l3.4 3.4" />
     </svg>
   );
 }
 
-export function IconSun({ size = 13, className }: IconProps) {
+export function IconSun({ size = 15, className }: IconProps) {
   return (
-    <svg {...base(size, className)}>
-      <circle cx="8" cy="8" r="2.75" />
-      <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" />
+    <svg {...p(size, className)}>
+      <circle cx="10" cy="10" r="3.4" />
+      <path d="M10 2.6v1.6M10 15.8v1.6M2.6 10h1.6M15.8 10h1.6M4.8 4.8l1.1 1.1M14.1 14.1l1.1 1.1M15.2 4.8l-1.1 1.1M5.9 14.1l-1.1 1.1" />
     </svg>
   );
 }
 
-export function IconMoon({ size = 13, className }: IconProps) {
+export function IconMoon({ size = 15, className }: IconProps) {
   return (
-    <svg {...base(size, className)}>
-      <path d="M12.8 9.6A5.2 5.2 0 016.4 3.2a5.2 5.2 0 106.4 6.4z" />
+    <svg {...p(size, className)}>
+      <path d="M15.6 12.1A6.2 6.2 0 017.9 4.4a6.2 6.2 0 107.7 7.7z" />
     </svg>
   );
 }
 
-export function IconLink({ size = 13, className }: IconProps) {
+export function IconLink({ size = 14, className }: IconProps) {
   return (
-    <svg {...base(size, className)}>
-      <path d="M6.5 9.5l3-3M5.5 11.5l-1.2 1.2a2.2 2.2 0 01-3.1-3.1L2.4 8.4M10.5 4.5l1.2-1.2a2.2 2.2 0 013.1 3.1l-1.2 1.2" />
+    <svg {...p(size, className)}>
+      <path d="M8 12l4-4" />
+      <path d="M7.2 13.8l-1.4 1.4a2.6 2.6 0 01-3.7-3.7l1.4-1.4M12.8 6.2l1.4-1.4a2.6 2.6 0 013.7 3.7l-1.4 1.4" />
+    </svg>
+  );
+}
+
+/** Stacked logbook / folio for sources */
+export function IconSources({ size = 15, className }: IconProps) {
+  return (
+    <svg {...p(size, className)}>
+      <path d="M4 5.5a2 2 0 012-2h8.2v12.8H6a2 2 0 00-2 2V5.5z" />
+      <path d="M4 16.3a2 2 0 012-2h8.2" />
+      <path d="M7.6 7.5h4" />
+    </svg>
+  );
+}
+
+/** Sail / diamond prism for Lab mode */
+export function IconLab({ size = 15, className }: IconProps) {
+  return (
+    <svg {...p(size, className)}>
+      <path d="M10 3L4 12.5h12L10 3z" />
+      <path d="M10 3v9.5" />
+      <path d="M5.5 16h9" />
+    </svg>
+  );
+}
+
+/** Terminal chevron for CLI */
+export function IconTerminal({ size = 15, className }: IconProps) {
+  return (
+    <svg {...p(size, className)}>
+      <rect x="2.8" y="3.8" width="14.4" height="12.4" rx="2.5" />
+      <path d="M6.2 8.2L8.6 10l-2.4 1.8M10.4 12h3.2" />
+    </svg>
+  );
+}
+
+/** Model spec sheet */
+export function IconDoc({ size = 15, className }: IconProps) {
+  return (
+    <svg {...p(size, className)}>
+      <path d="M5.2 3.2h6.6l3 3v9.6a1.4 1.4 0 01-1.4 1.4H5.2a1.4 1.4 0 01-1.4-1.4V4.6a1.4 1.4 0 011.4-1.4z" />
+      <path d="M11.6 3.2v3.2h3.2M7.2 10h5.6M7.2 13h3.6" />
+    </svg>
+  );
+}
+
+/** Compass needle emblem */
+export function IconCompass({ size = 15, className }: IconProps) {
+  return (
+    <svg {...p(size, className)}>
+      <circle cx="10" cy="10" r="6.8" />
+      <path d="M12.8 7.2l-1.7 4-4 1.6 1.7-4 4-1.6z" />
+    </svg>
+  );
+}
+
+/** Living bespoke geometric twin-sail emblem (matches ShipActionMotion.tsx!) */
+export function ShipmentSailEmblem({ size = 38, className = "" }: IconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 48 48"
+      width={size}
+      height={size}
+      shapeRendering="geometricPrecision"
+      role="img"
+      aria-label="Shipment AI"
+      className={className}
+    >
+      {/* Gently swaying sails matching the hero reel */}
+      <g className="sail-sway">
+        <path
+          d="M23 6 Q34 17 34 30 L23 30 Z"
+          fill="#3bb0c4"
+          stroke="var(--fg)"
+          strokeWidth="1.9"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M21 12 Q12 20 12 30 L21 30 Z"
+          fill="#8a3db8"
+          stroke="var(--fg)"
+          strokeWidth="1.9"
+          strokeLinejoin="round"
+        />
+        <path d="M22 6V32" stroke="var(--fg)" strokeWidth="2.1" strokeLinecap="round" />
+        {/* Tiny fluttering pennant */}
+        <path
+          d="M22 6 Q17 5 14 7.5 L16 9 Q19 7.8 22 8.5 Z"
+          fill="#3bb0c4"
+          stroke="var(--fg)"
+          strokeWidth="1.3"
+          strokeLinejoin="round"
+        />
+      </g>
+      {/* Sweeping hull */}
+      <path
+        d="M7 33 H41 L35.5 40.5 H12.5 Z"
+        fill="#24235a"
+        stroke="var(--fg)"
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+      {/* Crisp waterline swell */}
+      <path
+        d="M9 44 Q16.5 41.5 24 44 T39 44"
+        fill="none"
+        stroke="#3bb0c4"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }

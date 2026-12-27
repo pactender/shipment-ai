@@ -72,15 +72,15 @@ export default function HomePage() {
             <div className="flex flex-wrap items-center gap-5 pt-1">
               <Link
                 href="/assistant"
-                className="press-btn inline-flex items-center justify-center px-5 py-2.5 text-sm font-medium"
+                className="press-btn inline-flex items-center justify-center px-5 py-2.5 rounded-full text-sm font-medium"
                 style={{ backgroundColor: "var(--action)", color: "var(--action-fg)" }}
               >
                 Open Assistant
               </Link>
               <Link
                 href="/chat"
-                className="press-btn text-sm font-medium underline underline-offset-4"
-                style={{ color: "var(--action-text)" }}
+                className="press-btn inline-flex items-center justify-center px-4 py-2.5 rounded-full border text-sm font-medium"
+                style={{ borderColor: "var(--rule)", color: "var(--fg)", backgroundColor: "var(--surface)" }}
               >
                 Open Lab
               </Link>
@@ -88,7 +88,7 @@ export default function HomePage() {
           </div>
 
           <div className="lg:col-span-7">
-            <ShipActionMotion className="w-full h-[270px] sm:h-[340px] lg:h-[380px]" />
+            <ShipActionMotion className="w-full h-[270px] sm:h-[340px] lg:h-[380px] rounded-2xl" />
           </div>
         </section>
 

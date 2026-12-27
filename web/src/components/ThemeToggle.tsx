@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { IconMoon, IconSun } from "./Icons";
 
-export function ThemeToggle() {
+export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const [dark, setDark] = useState(false);
 
   useEffect(() => {
@@ -34,14 +34,17 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       title={dark ? "Light theme" : "Dark theme"}
-      className="press-btn inline-flex items-center justify-center w-7 h-7 border cursor-pointer shrink-0"
+      className={`press-btn inline-flex items-center justify-center rounded-full border cursor-pointer shrink-0 ${
+        compact ? "w-8 h-8" : "h-8 px-2.5 gap-1.5 text-xs font-medium"
+      }`}
       style={{
         borderColor: "var(--rule)",
         color: "var(--fg-muted)",
         backgroundColor: "transparent",
       }}
     >
-      {dark ? <IconSun size={13} /> : <IconMoon size={13} />}
+      {dark ? <IconSun size={14} /> : <IconMoon size={14} />}
+      {!compact ? <span className="hidden sm:inline">{dark ? "Light" : "Dark"}</span> : null}
     </button>
   );
 }
