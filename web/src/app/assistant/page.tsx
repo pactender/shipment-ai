@@ -549,15 +549,26 @@ export default function AssistantPage() {
           <span className="font-mono-data text-[10px] uppercase tracking-[0.14em]" style={{ color: "var(--fg-muted)" }}>
             Ledger ({sessions.length})
           </span>
-          <button
-            type="button"
-            onClick={startNewSession}
-            className="press-btn inline-flex items-center gap-1 px-2 py-1 border font-mono-data text-[10px] uppercase tracking-wider cursor-pointer"
-            style={{ borderColor: "var(--rule-strong)", color: "var(--action-text)" }}
-          >
-            <IconPlus size={11} />
-            New
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={startNewSession}
+              className="press-btn inline-flex items-center gap-1 px-2 py-1 border font-mono-data text-[10px] uppercase tracking-wider cursor-pointer"
+              style={{ borderColor: "var(--rule-strong)", color: "var(--action-text)" }}
+            >
+              <IconPlus size={11} />
+              New
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileLeftOpen(false)}
+              aria-label="Close session ledger"
+              className="press-btn lg:hidden p-1 cursor-pointer"
+              style={{ color: "var(--fg-muted)" }}
+            >
+              <IconClose size={13} />
+            </button>
+          </div>
         </div>
 
         {sessions.length >= 2 ? (
@@ -601,7 +612,7 @@ export default function AssistantPage() {
                       borderColor: "var(--rule)",
                       borderLeftWidth: "2px",
                       borderLeftColor: isActive ? "var(--data-teal-bar)" : "transparent",
-                      backgroundColor: isActive ? "var(--surface)" : "transparent",
+                      backgroundColor: isActive ? "var(--surface-active)" : "transparent",
                     }}
                   >
                     <button
@@ -847,7 +858,7 @@ export default function AssistantPage() {
             onClick={() => setMobileLeftOpen(false)}
           >
             <aside
-              className="panel-reveal w-[272px] max-w-[82vw] h-full border-r"
+              className="drawer-left w-[272px] max-w-[82vw] h-full border-r"
               style={{ borderColor: "var(--rule-strong)", backgroundColor: "var(--surface-rail)" }}
               onClick={(e) => e.stopPropagation()}
             >
@@ -1092,7 +1103,7 @@ export default function AssistantPage() {
 
           {/* Scrollable Reading Monograph */}
           <main className="flex-1 min-h-0 overflow-y-auto rail-scroll">
-            <div className="mx-auto w-full max-w-3xl px-4 sm:px-8 py-8 sm:py-10 space-y-10">
+            <div className="mx-auto w-full max-w-3xl px-4 sm:px-8 py-5 sm:py-7 space-y-8">
               {toast ? (
                 <p
                   className="panel-reveal font-mono-data text-[11px] border-l-2 pl-3 py-1"
@@ -1112,20 +1123,20 @@ export default function AssistantPage() {
                 </p>
               ) : null}
 
-              {/* Asymmetric Swiss Editorial Empty State (zero cliché centered logo/cards) */}
+              {/* Asymmetric Swiss Editorial Empty State (all 4 briefs visible at 1280x800) */}
               {turns.length === 0 && !pendingQuestion ? (
-                <section className="page-settle space-y-10 pt-2 sm:pt-6">
-                  <div className="space-y-4">
+                <section className="page-settle space-y-6 pt-1 sm:pt-3">
+                  <div className="space-y-3">
                     <p className="font-mono-data text-[10px] uppercase tracking-[0.18em]" style={{ color: "var(--data-teal-text)" }}>
                       Research &amp; STEM Workbench · Dual-mode showcase
                     </p>
                     <h1
-                      className="text-4xl sm:text-[56px] font-semibold tracking-[-0.035em] leading-[1.0]"
+                      className="text-4xl sm:text-[48px] font-semibold tracking-[-0.035em] leading-[1.0]"
                       style={{ color: "var(--fg)" }}
                     >
                       Ask. Verify. Cite.
                     </h1>
-                    <p className="text-[15px] leading-relaxed max-w-lg" style={{ color: "var(--fg-muted)" }}>
+                    <p className="text-[14.5px] leading-relaxed max-w-lg" style={{ color: "var(--fg-muted)" }}>
                       Grounded answers rendered as numbered research plates with live HTTPS evidence cross-linking, exact zero-eval math and chemistry, and persistent local notebooks.
                     </p>
                   </div>
@@ -1168,7 +1179,7 @@ export default function AssistantPage() {
                           key={b.index}
                           type="button"
                           onClick={() => void runQuery(b.query, { web: b.useWeb, stem: b.useStem })}
-                          className="index-row w-full text-left border-b py-3.5 px-1.5 -mx-1.5 flex items-center justify-between gap-3 cursor-pointer"
+                          className="index-row w-full text-left border-b py-2.5 px-1.5 -mx-1.5 flex items-center justify-between gap-3 cursor-pointer"
                           style={{ borderColor: "var(--rule)" }}
                         >
                           <div className="flex items-baseline gap-3 sm:gap-4 min-w-0">
@@ -1340,11 +1351,11 @@ export default function AssistantPage() {
                                 e.stopPropagation();
                                 void runQuery(fq);
                               }}
-                              className="index-row w-full text-left py-2 px-1 -mx-1 border-b flex items-center justify-between gap-3 text-[13px] cursor-pointer"
+                              className="index-row w-full text-left py-2 px-1 -mx-1 border-b flex items-start justify-between gap-3 text-[13px] leading-snug cursor-pointer"
                               style={{ borderColor: "var(--rule)", color: "var(--fg)" }}
                             >
-                              <span className="truncate">{fq}</span>
-                              <span className="shrink-0" style={{ color: "var(--action-text)" }}>
+                              <span className="min-w-0 flex-1">{fq}</span>
+                              <span className="shrink-0 mt-0.5" style={{ color: "var(--action-text)" }}>
                                 <IconArrowRight size={12} />
                               </span>
                             </button>
@@ -1587,7 +1598,7 @@ export default function AssistantPage() {
             onClick={() => setMobileRightOpen(false)}
           >
             <aside
-              className="panel-reveal w-full max-w-sm h-full border-l"
+              className="drawer-right w-full max-w-sm h-full border-l"
               style={{ borderColor: "var(--rule-strong)", backgroundColor: "var(--surface-rail)" }}
               onClick={(e) => e.stopPropagation()}
             >

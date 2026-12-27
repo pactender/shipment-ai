@@ -10,7 +10,7 @@ const INDEX_ITEMS = [
     name: "Assistant",
     tag: "News · Math · Files",
     accent: "var(--data-teal-text)",
-    body: "Dated news (Bing News & Google News), reference overviews, HTTPS-only source ranking, safe math/derivatives/molar mass checks, and BYO-key providers (OpenRouter, Gemini, Groq, DeepSeek, Qwen, NVIDIA NIM). Runs with zero keys.",
+    body: "Live web search (Tavily & multi-source HTTPS), Cloudflare Workers AI free-tier synthesis, verified math/derivatives/molar mass checks, and BYO-key providers (OpenRouter, Gemini, Groq, DeepSeek, Qwen, NVIDIA NIM). Runs with zero user keys.",
   },
   {
     href: "/chat",
@@ -138,7 +138,7 @@ export default function HomePage() {
               Lab Mode runs a small local checkpoint (<span className="font-mono-data text-xs">shipment-tiny-d4</span>, 36.7M params), so replies are rough until a larger cloud run is approved and trained.
             </li>
             <li>
-              Assistant Mode works without a key using news feeds, reference summaries, verified math/chemistry, and HTTPS links. Full custom prose requires your own API key.
+              Assistant Mode works without user keys via Tavily/multi-source HTTPS search, free-tier Cloudflare Workers AI synthesis, and deterministic math/chemistry checks; optional BYO keys unlock additional providers.
             </li>
             <li>
               All generated output is escaped before rendering, and host machine details are hidden by default.

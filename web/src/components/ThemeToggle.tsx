@@ -12,13 +12,20 @@ export function ThemeToggle() {
 
   function toggle() {
     const next = !dark;
+    const root = document.documentElement;
+    root.classList.add("theme-switching");
     setDark(next);
-    document.documentElement.classList.toggle("dark", next);
+    root.classList.toggle("dark", next);
     try {
       localStorage.setItem("shipment-theme", next ? "dark" : "light");
     } catch {
       // ignore storage errors
     }
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        root.classList.remove("theme-switching");
+      });
+    });
   }
 
   return (

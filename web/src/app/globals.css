@@ -10,6 +10,7 @@
 :root {
   --bg: #f6f3ea;            /* paper */
   --surface: #fbf9f2;       /* primary lifted sheet */
+  --surface-active: #ffffff;/* active ledger row */
   --surface-subtle: #ede8dc;/* rail / active tint */
   --surface-rail: #f1ede2;  /* quiet workbench side rail */
   --rule: #d5cebe;          /* crisp hairline */
@@ -40,12 +41,13 @@
 html.dark {
   --bg: #171426;            /* ink */
   --surface: #1e1a31;       /* crisp sheet above ink */
+  --surface-active: #272245;/* active ledger row (high contrast with #f6f3ea) */
   --surface-subtle: #252242;/* quiet tint */
-  --surface-rail: #131020;  /* recessed side rail for architectural depth without shadows */
-  --rule: #2e2a4b;
+  --surface-rail: #120f1e;  /* recessed side rail for architectural depth without shadows */
+  --rule: #343054;
   --rule-strong: #6fa3f2;
   --fg: #f6f3ea;            /* paper */
-  --fg-muted: #beb8cf;      /* >= 7.6:1 on #171426 */
+  --fg-muted: #c2bcd4;      /* >= 8.0:1 on #171426 */
   --navy: #24235a;
 
   /* Blue — actions ONLY (WCAG AA on dark) */
@@ -61,7 +63,7 @@ html.dark {
   --data-purple-bar: #b67ce0;
   --data-purple-text: #b67ce0; /* 5.97:1 on #171426 */
 
-  --cite-highlight-bg: #1b2d38;
+  --cite-highlight-bg: #1e3b4a;
   --err-border: #b67ce0;
   --err-bg: #2a1d3d;
   --err-fg: #f0dffb;
@@ -352,12 +354,37 @@ input[type="file"].file-clean::file-selector-button:hover {
   transform: scale(0.985);
 }
 
+/* Instant crisp theme switches — no half-faded cream-on-dark flash */
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
+/* Solid opaque slide-over drawers (never fade opacity from 0!) */
+@keyframes slide-in-left {
+  from { transform: translateX(-16px); }
+  to { transform: translateX(0); }
+}
+@keyframes slide-in-right {
+  from { transform: translateX(16px); }
+  to { transform: translateX(0); }
+}
+.drawer-left {
+  animation: slide-in-left 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.drawer-right {
+  animation: slide-in-right 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .token-ink,
   .panel-reveal,
   .page-settle,
   .meter-bar,
+  .drawer-left,
+  .drawer-right,
   .nav-link-active::after {
     animation: none !important;
   }
