@@ -32,6 +32,9 @@ python -m pip install --upgrade .
 # Start interactive multi-turn REPL
 shipment
 
+# Check installed version
+shipment --version
+
 # One-shot questions, HTTPS web search, focus control, or exact STEM checks
 shipment "latest AI news 2026"
 shipment --focus concise "explain transformer attention"

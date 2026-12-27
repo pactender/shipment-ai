@@ -1,7 +1,7 @@
 # Shipment AI — Model Card
 
 > **Important:** This model card documents the **locally trained tiny checkpoint (`shipment-tiny-d4`)**.
-> The full `8× H100` `d24` speedrun ([`scripts/run_phase4_cloud.sh`](file:///c:/Users/rezuo/Downloads/GPT/scripts/run_phase4_cloud.sh)) has **NOT** been run yet because starting a paid GPU requires explicit budget approval.
+> The full `8× H100` `d24` speedrun ([`scripts/run_phase4_cloud.sh`](../scripts/run_phase4_cloud.sh)) has **NOT** been run yet because starting a paid GPU requires explicit budget approval.
 
 ## Summary
 - **Project:** Shipment AI — small language model trained from scratch on [`karpathy/nanochat`](https://github.com/karpathy/nanochat) (MIT, commit `92d63d4e8bb4df75c3b71618f31ddde2378b2bcd`).
@@ -27,7 +27,7 @@
 
 ## Known Failures & Limitations (Honest)
 1. **Tiny local capacity:** `shipment-tiny-d4` has only 36.7M params and saw ~1.8M pretraining tokens + 40 SFT steps. Replies are often incoherent or repetitive — it is a real working smoke checkpoint demonstrating Glass Box token probabilities & branching, **not** a fluent assistant.
-2. **Full benchmarks not yet run; local custom-eval baseline measured:** DCLM CORE (`≥ 0.2565` target), ARC, MMLU, GSM8K, and HumanEval are **pending the approved Phase 4 `d24` 8× H100 run**. Running [`scripts/eval_report.py`](file:///c:/Users/rezuo/Downloads/GPT/scripts/eval_report.py) on the frozen 30-prompt custom eval (`reports/eval_tiny_d4_custom.md`, greedy `temp=0.0`) against the tiny 36.7M local checkpoint returned honestly:
+2. **Full benchmarks not yet run; local custom-eval baseline measured:** DCLM CORE (`≥ 0.2565` target), ARC, MMLU, GSM8K, and HumanEval are **pending the approved Phase 4 `d24` 8× H100 run**. Running [`scripts/eval_report.py`](../scripts/eval_report.py) on the frozen 30-prompt custom eval (`reports/eval_tiny_d4_custom.md`, greedy `temp=0.0`) against the tiny 36.7M local checkpoint returned honestly:
    - `identity`: `0 / 10 (0.0%)`
    - `refusal`: `0 / 8 (0.0%)`
    - `limits`: `0 / 8 (0.0%)`

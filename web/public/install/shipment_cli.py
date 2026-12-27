@@ -23,10 +23,24 @@ from typing import Any
 
 import httpx
 
+CLI_VERSION = "0.3.0"
+
 DEFAULT_SERVER = os.environ.get(
     "SHIPMENT_SERVER_URL",
     "https://shipment-ai.glassbox-lab-ai.workers.dev",
 ).rstrip("/")
+
+
+def _configure_stdio_utf8() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            if hasattr(stream, "reconfigure"):
+                stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
+
+_configure_stdio_utf8()
 
 
 def _enable_windows_ansi() -> bool:
@@ -149,12 +163,16 @@ class Session:
             return r.json()
 
     def solve(self, expr: str) -> None:
-        with httpx.Client(timeout=20.0) as client:
-            r = client.post(
-                f"{self.server}/v1/assistant/solve",
-                json={"expression": expr},
-                headers=self._headers(),
-            )
+        try:
+            with httpx.Client(timeout=20.0) as client:
+                r = client.post(
+                    f"{self.server}/v1/assistant/solve",
+                    json={"expression": expr},
+                    headers=self._headers(),
+                )
+        except httpx.TimeoutException:
+            print(f"  {purple('Timeout:')} Solver request timed out. Please try again.")
+            return
         if r.status_code >= 400:
             print(f"  {purple('Error:')} {self._extract_detail(r)}")
             return
@@ -168,7 +186,10 @@ class Session:
         print()
 
     def upload_file(self, path_str: str) -> None:
-        p = Path(path_str).expanduser()
+        cleaned = path_str.strip()
+        if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] and cleaned[0] in ('"', "'"):
+            cleaned = cleaned[1:-1]
+        p = Path(cleaned).expanduser()
         if not p.is_file():
             print(f"  {purple('Error:')} File not found: {p}")
             return
@@ -177,8 +198,12 @@ class Session:
             print(f"  {purple('Error:')} File exceeds 100 MB limit.")
             return
         print(f"  {muted(f'Uploading {p.name} ({size / 1024:.1f} KB)...')}")
-        with p.open("rb") as f, httpx.Client(timeout=120.0) as client:
-            r = client.post(f"{self.server}/v1/assistant/upload", files={"file": (p.name, f)})
+        try:
+            with p.open("rb") as f, httpx.Client(timeout=120.0) as client:
+                r = client.post(f"{self.server}/v1/assistant/upload", files={"file": (p.name, f)})
+        except httpx.TimeoutException:
+            print(f"  {purple('Timeout:')} Upload timed out. Try a smaller file or local backend.")
+            return
         if r.status_code >= 400:
             print(f"  {purple('Error:')} {self._extract_detail(r)}")
             return
@@ -186,13 +211,20 @@ class Session:
         print(f"  {teal('Indexed')} {d['filename']} ({d['chunks']} chunks)\n")
 
     def fetch_url(self, url: str) -> None:
+        cleaned = url.strip()
+        if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] and cleaned[0] in ('"', "'"):
+            cleaned = cleaned[1:-1]
         print(f"  {muted('Fetching URL safely...')}")
-        with httpx.Client(timeout=25.0) as client:
-            r = client.post(
-                f"{self.server}/v1/assistant/url",
-                json={"url": url},
-                headers=self._headers(),
-            )
+        try:
+            with httpx.Client(timeout=25.0) as client:
+                r = client.post(
+                    f"{self.server}/v1/assistant/url",
+                    json={"url": cleaned},
+                    headers=self._headers(),
+                )
+        except httpx.TimeoutException:
+            print(f"  {purple('Timeout:')} URL fetch timed out.")
+            return
         if r.status_code >= 400:
             print(f"  {purple('Error:')} {self._extract_detail(r)}")
             return
@@ -333,6 +365,8 @@ class Session:
                                 print(f"\n\n  {muted(f'{ct} tok · {tps} tok/s')}\n")
                             elif ev_name == "error":
                                 print(f"\n  {purple('Error:')} {data.get('message')}\n")
+        except httpx.TimeoutException:
+            print(f"\n  {purple('Timeout:')} Stream timed out. Check your connection.\n")
         except KeyboardInterrupt:
             print(f"\n  {muted('[stopped]')}\n")
 
@@ -433,6 +467,7 @@ def main(argv: list[str] | None = None) -> int:
         prog="shipment",
         description="Shipment AI interactive terminal client (Assistant Mode + Glass Box Lab).",
     )
+    parser.add_argument("--version", action="version", version=f"shipment {CLI_VERSION}")
     parser.add_argument("prompt", nargs="*", help="One-shot prompt (omit to start interactive REPL)")
     parser.add_argument("--server", default=DEFAULT_SERVER, help="Shipment AI API URL")
     parser.add_argument("--lab", action="store_true", help="Use Glass Box Lab (local nanochat weights)")

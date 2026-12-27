@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import worker, { classifySafeUrl, extractCoreEntity, matchConversationalIntent, relevanceScore, safeEvalMath, solveStem } from "./dist/index.mjs";
+import worker, { classifySafeUrl, extractCoreEntity, matchConversationalIntent, relevanceScore, safeEvalMath, solveStem } from "./.cloudflare/output/v1/workers/default/bundle/index.js";
 
 // 1. Safe recursive-descent math evaluator
 assert.ok(Math.abs(safeEvalMath("sqrt(2)^2") - 2) < 1e-9);
@@ -96,7 +96,7 @@ assert.equal(hData.lab_model_loaded, false);
 
 const metaResp = await worker.fetch(new Request("https://shipment-ai.test/v1/meta"), mockEnv);
 const metaText = await metaResp.text();
-assert.ok(!/RTX|GeForce|C:\\Users|rezuo|vedant/i.test(metaText), "Meta leaked host info!");
+assert.ok(!/RTX|GeForce|C:\\Users\\|\/Users\/|\/home\//i.test(metaText), "Meta leaked host info!");
 
 const solveResp = await worker.fetch(
   new Request("https://shipment-ai.test/v1/assistant/solve", {
@@ -131,6 +131,11 @@ const staticResp = await worker.fetch(new Request("https://shipment-ai.test/cli"
 assert.equal(staticResp.status, 200);
 assert.equal(staticResp.headers.get("X-Frame-Options"), "DENY");
 assert.equal(await staticResp.text(), "static:/cli");
+
+const installResp = await worker.fetch(new Request("https://shipment-ai.test/install/install.ps1"), mockEnv);
+assert.equal(installResp.status, 200);
+assert.equal(installResp.headers.get("Content-Type"), "text/plain; charset=utf-8");
+assert.equal(installResp.headers.get("Cache-Control"), "no-cache");
 
 // 5. Workers AI binding path (mocked): grounded answer + follow-up parsing + stray citation stripping
 const aiEnv = {

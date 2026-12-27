@@ -151,6 +151,7 @@ export default function CliPage() {
             className="font-mono-data text-xs leading-6 overflow-x-auto p-4 border rounded-sm"
             style={{ borderColor: "var(--rule)", backgroundColor: "var(--surface)", color: "var(--fg)" }}
           >{`shipment                                          # interactive multi-turn REPL
+shipment --version                                # verify installed CLI version
 shipment "latest AI news 2026"                    # Tavily / HTTPS web search + citations
 shipment --focus concise "explain transformers"   # reply length: concise | balanced | detailed
 shipment --solve "molar mass Ca(OH)2"             # exact chemistry molar mass

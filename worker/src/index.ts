@@ -1944,6 +1944,10 @@ export default {
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
       out.headers.set(k, v);
     }
+    if (path.startsWith("/install/") && out.status >= 200 && out.status < 300) {
+      out.headers.set("Content-Type", "text/plain; charset=utf-8");
+      out.headers.set("Cache-Control", "no-cache");
+    }
     if (out.status >= 400) {
       out.headers.set("Cache-Control", "no-store");
     }

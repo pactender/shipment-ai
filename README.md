@@ -51,9 +51,9 @@
 ## Visual Direction & Frontend Craft
 
 - **Manga-Cover Poster Stage ([`MangaCoverStage3D.tsx`](web/src/components/MangaCoverStage3D.tsx)):** Interactive Three.js multi-plane depth cover featuring our custom original mascot ([`ambassador.png`](web/public/assets/ambassador.png)), custom GLSL Ben-Day halftone shader backdrop, oversized tilted stitched chartbook prop, comic offset silhouette, floating charms, and mouse-coupled 3D parallax.
-- **2D Inked Ship Action Reel ([`ShipActionMotion.tsx`](web/src/components/ShipActionMotion.tsx)):** Fast-paced 4-shot DPR-scaled Canvas reel (storm dash, prow impact, top-down wake surge, backlit horizon break) with shutter wipes, speed lines, and `prefers-reduced-motion` support.
+- **2D Inked Ship Action Reel ([`ShipActionMotion.tsx`](web/src/components/ShipActionMotion.tsx)):** Fast-paced 5-shot DPR-scaled Canvas reel (title slam, storm dash, prow impact, top-down probability split, horizon silhouette) with shutter wipes, speed lines, and `prefers-reduced-motion` support.
 - **Seasonal Chatbox Trim ([`SeasonalTrim.tsx`](web/src/components/SeasonalTrim.tsx)):** Adapts automatically by month (**Winter** snowbank, **Spring** petals, **Summer** wave crest, **Autumn** leaves) — toggleable `On / Off` in Model settings.
-- **True Dark & Warm Paper Themes:** High-contrast obsidian dark mode (`#0e0d13`) and warm paper light mode (`#f6f3ea`), `Archivo Black` display headings paired with `Space Grotesk` & `JetBrains Mono`, bespoke rounded-cap icons ([`Icons.tsx`](web/src/components/Icons.tsx)), and zero gradients/sparkles/emoji.
+- **True Dark & Warm Paper Themes:** High-contrast obsidian dark mode (`#0e0d13`) and warm paper light mode (`#f6f3ea`), `Anton` display headings paired with `Space Grotesk` & `JetBrains Mono`, bespoke rounded-cap icons ([`Icons.tsx`](web/src/components/Icons.tsx)), and zero gradients/sparkles/emoji.
 
 ---
 
