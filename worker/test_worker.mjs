@@ -45,6 +45,7 @@ assert.equal(solveStem("diff(x^3, x)")?.exact, "3*x^2");
 assert.equal(solveStem("diff(sin(x)*x^2, x)")?.exact, "x^2*cos(x) + 2*x*sin(x)");
 assert.equal(extractCoreEntity("how does photosynthesis work").toLowerCase(), "photosynthesis");
 assert.equal(extractCoreEntity("Who is narendra modi and what he doing in 2026?").toLowerCase(), "narendra modi");
+assert.equal(extractCoreEntity("latest AI news 2026").toLowerCase(), "ai");
 assert.ok(matchConversationalIntent("hello")?.includes("Shipment AI"));
 assert.ok(matchConversationalIntent("who are you?")?.includes("NOT a logistics product"));
 assert.ok(matchConversationalIntent("what can you do?")?.includes("molar mass Ca(OH)2"));

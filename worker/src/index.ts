@@ -666,10 +666,14 @@ function stripTags(s: string): string {
 
 export function extractCoreEntity(query: string): string {
   return query
-    .replace(/^(?:who\s+is|who\s+was|what\s+is\s+the|what\s+is|what\s+are|what\s+was|how\s+does|how\s+do|how\s+is|why\s+does|why\s+do|tell\s+me\s+about|explain|define|overview\s+of|latest\s+(?:news\s+)?(?:on|about)?)\s+/i, "")
+    .replace(/^(?:who\s+is|who\s+was|what\s+is\s+the|what\s+is|what\s+are|what\s+was|how\s+does|how\s+do|how\s+is|why\s+does|why\s+do|tell\s+me\s+about|explain|define|overview\s+of|latest\s+(?:news\s+)?(?:on|about|in)?|recent\s+(?:news\s+)?(?:on|about|in)?|breaking\s+(?:news\s+)?(?:on|about|in)?|top\s+(?:news\s+)?(?:on|about|in)?)\s+/i, "")
     .replace(/\s+(?:work|works|working|happen|happens|and\s+what\s+(?:is\s+|are\s+)?(?:he|she|they|it)\s+doing.*|in\s+20\d{2}.*|in\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+20\d{2}.*|today.*|now.*|currently.*|latest\s+news.*|recent\s+news.*|news\s+20\d{2}.*)$/i, "")
     .replace(/[?!.]+$/, "")
     .trim();
+}
+
+function isNewsIntent(query: string): boolean {
+  return /\b(?:latest|breaking|recent|headlines?|today|news\s+(?:today|in|about|on|20\d{2})|updates?\s+(?:on|in|about|20\d{2}))\b/i.test(query);
 }
 
 function extractNewsQuery(query: string): string {
@@ -712,6 +716,8 @@ function pushSafeHit(
 }
 
 async function fetchWikiSummary(query: string): Promise<{ title: string; extract: string; url: string; hit: SearchHit | null } | null> {
+  // Never run encyclopedic biography/album lookup for pure news-headline queries
+  if (isNewsIntent(query)) return null;
   const entity = extractCoreEntity(query);
   if (!entity || entity.length < 2 || entity.length > 80) return null;
   // First resolve exact Wikipedia page title cleanly via opensearch
