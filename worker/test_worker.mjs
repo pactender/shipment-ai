@@ -179,4 +179,57 @@ const fbData = await fbResp.json();
 assert.equal(fbData.provider.mode, "zero_key_local");
 assert.equal(fbData.stem_result.exact, "-2, 2");
 
-console.log("ALL WORKER TESTS PASSED (math, nested chemistry, quadratic, units, integrals, relevance, AI Mode, SSRF, headers, zero leaks)");
+// 6. Tavily primary search path (mocked fetch) + zero secret leak in /healthz
+const realFetch = globalThis.fetch;
+let sawBearer = false;
+globalThis.fetch = async (input, init) => {
+  const u = typeof input === "string" ? input : input.url;
+  if (u === "https://api.tavily.com/search") {
+    sawBearer = init?.headers?.Authorization === "Bearer tvly-test-secret-do-not-leak";
+    return new Response(
+      JSON.stringify({
+        answer: "Elden Ring Shadow of the Erdtree favors bleed and sorcery builds.",
+        results: [
+          {
+            title: "Best Elden Ring Builds Guide",
+            url: "https://www.ign.com/wikis/elden-ring/Best_Builds",
+            content: "Top builds include Bleed Katana and Sorcery Astrologer.",
+          },
+          {
+            title: "Blocked HTTP result",
+            url: "http://insecure.example.com/bad",
+            content: "Should be dropped by classifySafeUrl.",
+          },
+        ],
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  }
+  return realFetch(input, init);
+};
+try {
+  const tvEnv = { ...mockEnv, TAVILY_API_KEY: "tvly-test-secret-do-not-leak" };
+  const tvHealth = await worker.fetch(new Request("https://shipment-ai.test/healthz"), tvEnv);
+  const tvHealthText = await tvHealth.text();
+  assert.ok(!tvHealthText.includes("tvly-test-secret"), "Tavily key leaked in /healthz!");
+  assert.equal(JSON.parse(tvHealthText).search_engine, "tavily");
+
+  const tvChat = await worker.fetch(
+    new Request("https://shipment-ai.test/v1/assistant/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: "best Elden Ring builds", use_web_search: true }),
+    }),
+    tvEnv,
+  );
+  assert.equal(tvChat.status, 200);
+  assert.equal(sawBearer, true);
+  const tvData = await tvChat.json();
+  assert.equal(tvData.web_results.length, 1, "HTTP result must be filtered out!");
+  assert.equal(tvData.web_results[0].safety_tier, "gaming");
+  assert.equal(tvData.web_results[0].citation_index, 1);
+} finally {
+  globalThis.fetch = realFetch;
+}
+
+console.log("ALL WORKER TESTS PASSED (math, nested chemistry, quadratic, units, integrals, relevance, AI Mode, Tavily, SSRF, headers, zero leaks)");

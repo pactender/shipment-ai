@@ -18,6 +18,7 @@
 export interface Env {
   ASSETS: { fetch(req: Request): Promise<Response> };
   AI?: { run(model: string, input: Record<string, unknown>): Promise<Record<string, unknown>> };
+  TAVILY_API_KEY?: string;
   OPENROUTER_API_KEY?: string;
   GEMINI_API_KEY?: string;
   GROQ_API_KEY?: string;
@@ -1161,6 +1162,72 @@ async function fetchWikipediaSearch(query: string): Promise<SearchHit[]> {
   return out;
 }
 
+async function fetchTavilySearch(
+  query: string,
+  apiKey: string,
+  maxResults = 12,
+): Promise<{
+  ok: boolean;
+  summary: string | null;
+  summary_title: string | null;
+  results: Array<Record<string, unknown>>;
+  error: string | null;
+}> {
+  try {
+    const r = await fetch("https://api.tavily.com/search", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        query: query.slice(0, 400),
+        search_depth: "basic",
+        topic: isNewsIntent(query) ? "news" : "general",
+        max_results: clamp(maxResults, 1, 15),
+        include_answer: true,
+        include_raw_content: false,
+        include_images: false,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!r.ok) {
+      return { ok: false, summary: null, summary_title: null, results: [], error: `Tavily HTTP ${r.status}` };
+    }
+    const data = (await r.json()) as {
+      answer?: string | null;
+      results?: Array<{ title?: string; url?: string; content?: string; published_date?: string }>;
+    };
+    const out: SearchHit[] = [];
+    const seen = new Set<string>();
+    const newsTopic = isNewsIntent(query);
+    for (const item of data.results || []) {
+      if (!item.url) continue;
+      const pubDate = item.published_date ? formatDateIso(item.published_date) : undefined;
+      pushSafeHit(out, seen, item.url, item.title || item.url, item.content || "", {
+        category: newsTopic || pubDate ? "recent" : "reference",
+        publishedAt: pubDate,
+      });
+    }
+    const numbered = out.slice(0, maxResults).map((item, idx) => ({
+      ...item,
+      citation_index: idx + 1,
+    }));
+    if (numbered.length === 0) {
+      return { ok: false, summary: null, summary_title: null, results: [], error: "Tavily returned 0 safe HTTPS results." };
+    }
+    return {
+      ok: true,
+      summary: data.answer ? String(data.answer).trim() : null,
+      summary_title: "Tavily Web Research",
+      results: numbered as unknown as Array<Record<string, unknown>>,
+      error: null,
+    };
+  } catch {
+    return { ok: false, summary: null, summary_title: null, results: [], error: "Tavily request timed out." };
+  }
+}
+
 async function ddgSearchEdge(
   query: string,
   maxResults = 18,
@@ -1359,6 +1426,7 @@ export default {
         status: "ok",
         lab_model_loaded: false,
         runtime: "cloudflare-workers-edge",
+        search_engine: env.TAVILY_API_KEY ? "tavily" : "multi_source_free",
         assistant_provider: hasAi
           ? {
               mode: "workers_ai",
@@ -1454,6 +1522,7 @@ export default {
               external_api: false,
               configured: true,
             },
+        search_engine: env.TAVILY_API_KEY ? "tavily" : "multi_source_free",
         providers: catalog,
         max_upload_mb: 100,
         docs: [],
@@ -1527,17 +1596,34 @@ export default {
 
       const stem = body.use_sympy !== false ? solveStem(question) : null;
       const convReply = !stem ? matchConversationalIntent(question) : null;
+      const tavilyKey = (request.headers.get("x-search-api-key") || "").trim() || (env.TAVILY_API_KEY || "").trim();
       let webResults: Array<Record<string, unknown>> = [];
       let webSummary: string | null = null;
       let webSummaryTitle: string | null = null;
       let webError: string | null = null;
       // Skip noisy web search for pure greetings, identity questions, or solved math/chemistry expressions
       if (body.use_web_search !== false && !stem && !convReply) {
-        const w = await ddgSearchEdge(question, clamp(Math.floor(Number(body.web_max_results) || 18), 1, 20));
-        webResults = w.results;
-        webSummary = w.summary;
-        webSummaryTitle = w.summary_title;
-        webError = w.error;
+        const wantMax = clamp(Math.floor(Number(body.web_max_results) || 12), 1, 20);
+        if (tavilyKey) {
+          const tv = await fetchTavilySearch(question, tavilyKey, Math.min(wantMax, 12));
+          if (tv.ok && tv.results.length > 0) {
+            webResults = tv.results;
+            webSummary = tv.summary;
+            webSummaryTitle = tv.summary_title;
+          } else {
+            const w = await ddgSearchEdge(question, wantMax);
+            webResults = w.results;
+            webSummary = w.summary;
+            webSummaryTitle = w.summary_title;
+            webError = tv.error ? `${tv.error}; fell back to multi-source HTTPS search.` : w.error;
+          }
+        } else {
+          const w = await ddgSearchEdge(question, wantMax);
+          webResults = w.results;
+          webSummary = w.summary;
+          webSummaryTitle = w.summary_title;
+          webError = w.error;
+        }
       }
 
       const sessionKey = (request.headers.get("x-provider-api-key") || "").trim();
